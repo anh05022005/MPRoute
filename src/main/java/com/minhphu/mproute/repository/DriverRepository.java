@@ -46,18 +46,4 @@ public interface DriverRepository extends JpaRepository<Driver, Long> {
     Page<Driver> search(@Param("keyword") String keyword,
                         @Param("status") RecordStatus status,
                         Pageable pageable);
-
-    /**
-     * Danh sach id tai khoan DA gan cho tai xe, tru tai xe dang sua (excludeId).
-     *
-     * Cot user_id dat unique nen mot tai khoan chi thuoc ve mot tai xe. Danh sach nay
-     * dung de loai cac tai khoan da co chu ra khoi o chon, khong de nguoi dung chon
-     * roi moi bao loi.
-     */
-    @Query("""
-            SELECT d.user.id FROM Driver d
-            WHERE d.user IS NOT NULL
-              AND (:excludeId IS NULL OR d.id <> :excludeId)
-            """)
-    List<Long> findLinkedUserIds(@Param("excludeId") Long excludeId);
 }

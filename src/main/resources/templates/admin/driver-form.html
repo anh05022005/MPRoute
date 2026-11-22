@@ -43,29 +43,11 @@
             </div>
 
             <div class="col-md-6 col-xl-4">
-                <label for="licenseNumber" class="form-label">Số giấy phép lái xe</label>
+                <label for="licenseNumber" class="form-label">Số giấy phép lái xe <span class="text-danger">*</span></label>
                 <input type="text" id="licenseNumber" class="form-control" th:field="*{licenseNumber}"
-                       th:classappend="${#fields.hasErrors('licenseNumber')} ? 'is-invalid'">
+                       th:classappend="${#fields.hasErrors('licenseNumber')} ? 'is-invalid'"
+                       maxlength="30" required>
                 <div class="invalid-feedback" th:errors="*{licenseNumber}">Lỗi</div>
-            </div>
-
-            <div class="col-md-6 col-xl-4">
-                <label for="userId" class="form-label">Tài khoản đăng nhập</label>
-
-                <!--
-                    O chon chi liet ke tai khoan vai tro TAI XE va chua gan cho tai xe khac.
-                    Loc san o day cho de dung, nhung viec chan that van nam o DriverController
-                    (CBR-15) — an bot lua chon tren giao dien khong phai la chan.
-                -->
-                <select id="userId" class="form-select" th:field="*{userId}"
-                        th:classappend="${#fields.hasErrors('userId')} ? 'is-invalid'">
-                    <option value="">— Chưa gán tài khoản —</option>
-                    <option th:each="account : ${accounts}"
-                            th:value="${account.id}"
-                            th:text="${account.username} + ' — ' + ${account.fullName}">taixe1 — Nguyễn Văn Hùng</option>
-                </select>
-                <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('userId')}"
-                     th:errors="*{userId}">Lỗi</div>
             </div>
 
             <div class="col-md-6 col-xl-5">
@@ -93,6 +75,64 @@
                      th:errors="*{status}">Lỗi</div>
             </div>
         </div>
+
+        <!--
+            ============ Tai khoan dang nhap ============
+            Quan tri vien tao tai khoan cho tai xe NGAY TAI DAY, cung luc voi ho so — khong con
+            chon tu danh sach tai khoan tao truoc o man khac (de quen gan, xem DriverForm).
+        -->
+        <div class="subsection-title">Tài khoản đăng nhập</div>
+
+        <!-- Da co tai khoan: chi hien ten. Doi mat khau, khoa tai khoan lam o man Tai khoan -->
+        <div th:if="${linkedAccount != null}" class="mb-1">
+            Tên đăng nhập: <b th:text="${linkedAccount.username}">taixe01</b>
+            <div class="form-text">
+                Đổi mật khẩu hoặc khóa tài khoản ở màn
+                <a th:href="@{/admin/users/{id}/edit(id=${linkedAccount.id})}">Tài khoản</a>.
+            </div>
+        </div>
+
+        <th:block th:if="${linkedAccount == null}">
+            <div th:unless="${form.id == null}" class="form-text mt-n2 mb-3">
+                Tài xế này chưa có tài khoản nên chưa đăng nhập xem tuyến được. Nhập tên đăng nhập
+                và mật khẩu để tạo, để trống nếu chưa cần.
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6 col-xl-4">
+                    <label for="username" class="form-label">
+                        Tên đăng nhập <span class="text-danger" th:if="${form.id == null}">*</span>
+                    </label>
+                    <!-- autocomplete="off": trinh duyet khong tu dien tai khoan cua quan tri vien vao day -->
+                    <input type="text" id="username" class="form-control" th:field="*{username}"
+                           th:classappend="${#fields.hasErrors('username')} ? 'is-invalid'"
+                           th:required="${form.id == null}"
+                           maxlength="50" autocomplete="off" autocapitalize="none" placeholder="taixe04">
+                    <div class="form-text">Chữ thường không dấu, chữ số, dấu chấm hoặc gạch dưới.</div>
+                    <div class="invalid-feedback" th:errors="*{username}">Lỗi</div>
+                </div>
+
+                <div class="col-md-6 col-xl-4">
+                    <label for="password" class="form-label">
+                        Mật khẩu <span class="text-danger" th:if="${form.id == null}">*</span>
+                    </label>
+                    <input type="password" id="password" class="form-control" th:field="*{password}"
+                           th:classappend="${#fields.hasErrors('password')} ? 'is-invalid'"
+                           th:required="${form.id == null}"
+                           maxlength="72" autocomplete="new-password">
+                    <div class="form-text">Từ 6 ký tự. Báo mật khẩu này cho tài xế để đăng nhập lần đầu.</div>
+                    <div class="invalid-feedback" th:errors="*{password}">Lỗi</div>
+                </div>
+
+                <div class="col-md-6 col-xl-4">
+                    <label for="confirmPassword" class="form-label">Nhập lại mật khẩu</label>
+                    <input type="password" id="confirmPassword" class="form-control" th:field="*{confirmPassword}"
+                           th:classappend="${#fields.hasErrors('confirmPassword')} ? 'is-invalid'"
+                           maxlength="72" autocomplete="new-password">
+                    <div class="invalid-feedback" th:errors="*{confirmPassword}">Lỗi</div>
+                </div>
+            </div>
+        </th:block>
 
         <div class="form-actions">
             <button type="submit" class="btn btn-primary">Lưu</button>

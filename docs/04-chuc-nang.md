@@ -43,6 +43,9 @@ chuẩn hóa thành `29H-123.45`. Không cho chọn tay trạng thái `IN_USE`.
 
 ### ★ CN-01-03 Quản lý tài xế
 Thêm, sửa, gán xe mặc định. Số điện thoại không đúng 10 chữ số bắt đầu bằng 0 → báo lỗi.
+Số giấy phép lái xe bắt buộc. Thêm tài xế thì quản trị viên **tạo luôn tài khoản đăng nhập** (tên
+đăng nhập + mật khẩu, vai trò Tài xế) ngay trong form — không chọn tài khoản tạo sẵn ở màn khác.
+Tài xế đã có tài khoản thì đổi mật khẩu, khóa ở màn Tài khoản.
 
 ### ★ CN-01-04 Quản lý khách hàng
 Thêm, sửa, chọn hình thức thanh toán, nhập ghi chú giao hàng.

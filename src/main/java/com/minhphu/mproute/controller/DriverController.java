@@ -4,6 +4,7 @@ import com.minhphu.mproute.dto.DriverForm;
 import com.minhphu.mproute.entity.Driver;
 import com.minhphu.mproute.entity.enums.RecordStatus;
 import com.minhphu.mproute.service.DriverService;
+import com.minhphu.mproute.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -30,6 +31,7 @@ public class DriverController {
     private static final int PAGE_SIZE = 15;
 
     private final DriverService driverService;
+    private final UserService userService;
 
     /** Dung chung cho o loc tren danh sach va o chon trang thai trong form. */
     @ModelAttribute("statuses")
@@ -75,20 +77,10 @@ public class DriverController {
                        Model model,
                        RedirectAttributes redirectAttributes) {
 
-        /*
-         * Hai phep kiem duoi day deu la kiem o PHIA MAY CHU (CBR-15).
-         * O chon tren giao dien da loc san, nen den duoc day nghia la co nguoi
-         * tu gui du lieu len bang cong cu ngoai trinh duyet.
-         */
-        if (form.getUserId() != null) {
-            // Cot user_id dat unique: khong chan o day thi MySQL nem loi trung khoa, ra trang 500
-            if (driverService.isAccountTaken(form.getUserId(), form.getId())) {
-                binding.rejectValue("userId", "duplicateUsername",
-                        "Tài khoản này đã gán cho tài xế khác");
-            } else if (!driverService.isDriverAccount(form.getUserId())) {
-                binding.rejectValue("userId", "invalidRole",
-                        "Tài khoản được chọn không tồn tại hoặc không phải vai trò Tài xế");
-            }
+        boolean isNew = (form.getId() == null);
+        // Tai xe da co tai khoan thi bo qua ba o tai khoan, ke ca khi ai do tu gui len
+        if (driverService.linkedAccountOf(form.getId()) == null) {
+            checkNewAccount(form, binding, isNew);
         }
 
         if (binding.hasErrors()) {
@@ -97,7 +89,6 @@ public class DriverController {
             return "admin/driver-form";
         }
 
-        boolean isNew = (form.getId() == null);
         driverService.save(form);
 
         redirectAttributes.addFlashAttribute("successMessage",
@@ -114,9 +105,37 @@ public class DriverController {
         return "redirect:/admin/drivers";
     }
 
-    // Hai o chon phu thuoc du lieu trong CSDL nen phai nap lai moi lan tra ve form
+    /**
+     * Kiem ba o tai khoan dang nhap cua tai xe chua co tai khoan. Kiem o PHIA MAY CHU (CBR-15):
+     * giao dien da danh dau required, den duoc day ma thieu nghia la co nguoi gui thang len.
+     *
+     * Them moi: bat buoc tao tai khoan — moi tai xe phai dang nhap duoc de xem tuyen (BR05-01).
+     * Sua tai xe cu chua co tai khoan: de trong ca ba o thi chi luu ho so, go ten dang nhap
+     * thi moi tao tai khoan, luc do mat khau tro thanh bat buoc.
+     */
+    private void checkNewAccount(DriverForm form, BindingResult binding, boolean isNew) {
+        boolean hasUsername = form.getUsername() != null && !form.getUsername().isBlank();
+        boolean hasPassword = form.getPassword() != null && !form.getPassword().isBlank();
+
+        if (!hasUsername && (isNew || hasPassword)) {
+            binding.rejectValue("username", "usernameRequired", "Vui lòng nhập tên đăng nhập cho tài xế");
+        }
+        // Cot username dat unique: khong chan o day thi MySQL nem loi trung khoa, ra trang 500
+        if (hasUsername && userService.isUsernameTaken(form.getUsername(), null)) {
+            binding.rejectValue("username", "duplicateName", "Tên đăng nhập này đã có người dùng");
+        }
+        if (!hasPassword && (isNew || hasUsername)) {
+            binding.rejectValue("password", "passwordRequired", "Vui lòng nhập mật khẩu cho tài khoản mới");
+        }
+        // Go lai mat khau lan hai de bat loi go nham, cung ly do nhu o man Tai khoan
+        if (hasPassword && !form.getPassword().equals(form.getConfirmPassword())) {
+            binding.rejectValue("confirmPassword", "passwordMismatch", "Hai lần nhập mật khẩu không giống nhau");
+        }
+    }
+
+    // O chon xe va khoi tai khoan phu thuoc du lieu trong CSDL nen phai nap lai moi lan tra ve form
     private void loadSelectOptions(Model model, Long driverId) {
-        model.addAttribute("accounts", driverService.selectableAccounts(driverId));
+        model.addAttribute("linkedAccount", driverService.linkedAccountOf(driverId));
         model.addAttribute("vehicles", driverService.selectableVehicles());
     }
 }

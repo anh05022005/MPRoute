@@ -1,13 +1,14 @@
 package com.minhphu.mproute.service;
 
 import com.minhphu.mproute.dto.DriverForm;
+import com.minhphu.mproute.dto.UserForm;
 import com.minhphu.mproute.entity.Driver;
 import com.minhphu.mproute.entity.User;
 import com.minhphu.mproute.entity.Vehicle;
 import com.minhphu.mproute.entity.enums.RecordStatus;
 import com.minhphu.mproute.entity.enums.Role;
+import com.minhphu.mproute.entity.enums.UserStatus;
 import com.minhphu.mproute.repository.DriverRepository;
-import com.minhphu.mproute.repository.UserRepository;
 import com.minhphu.mproute.repository.VehicleRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,7 +29,7 @@ import java.util.List;
 public class DriverService {
 
     private final DriverRepository driverRepository;
-    private final UserRepository userRepository;
+    private final UserService userService;
     private final VehicleRepository vehicleRepository;
 
     @Transactional(readOnly = true)
@@ -46,18 +47,12 @@ public class DriverService {
     }
 
     /**
-     * Danh sach tai khoan do vao o chon: chi tai khoan vai tro DRIVER va CHUA gan
-     * cho tai xe nao khac.
-     *
-     * currentDriverId la tai xe dang sua — tai khoan cua chinh no van phai co trong
-     * danh sach, khong thi mo form sua ra la o chon bi rong.
+     * Tai khoan dang gan voi tai xe, de form sua hien ten dang nhap. Null khi them moi
+     * hoac khi tai xe cu chua tung duoc cap tai khoan.
      */
     @Transactional(readOnly = true)
-    public List<User> selectableAccounts(Long currentDriverId) {
-        List<Long> linkedUserIds = driverRepository.findLinkedUserIds(currentDriverId);
-        return userRepository.findByRoleOrderByUsernameAsc(Role.DRIVER).stream()
-                .filter(account -> !linkedUserIds.contains(account.getId()))
-                .toList();
+    public User linkedAccountOf(Long driverId) {
+        return driverId == null ? null : getById(driverId).getUser();
     }
 
     /**
@@ -73,26 +68,15 @@ public class DriverService {
     }
 
     /**
-     * Mot tai khoan chi gan duoc cho mot tai xe (cot user_id dat unique).
+     * Luu ho so tai xe, va TAO TAI KHOAN DANG NHAP cho tai xe neu chua co.
      *
-     * excludeId dung khi dang SUA: tai xe tu giu tai khoan cua chinh no la binh thuong,
-     * chi bao trung khi tai khoan do thuoc ve mot tai xe KHAC.
+     * Hai viec nam chung mot giao dich: tai khoan tao xong ma luu ho so loi thi tai khoan
+     * cung bi rut lai, khong de sot mot tai khoan mo coi khong gan voi ai — dung loai loi
+     * da gap truoc day khi tai khoan va ho so tao o hai man hinh rieng.
+     *
+     * Tai xe DA co tai khoan thi khong dong vao tai khoan o day: doi mat khau, khoa tai khoan
+     * lam o man Tai khoan, mot cho duy nhat cho moi vai tro.
      */
-    @Transactional(readOnly = true)
-    public boolean isAccountTaken(Long userId, Long excludeId) {
-        return driverRepository.findByUserId(userId)
-                .filter(driver -> !driver.getId().equals(excludeId))
-                .isPresent();
-    }
-
-    /** Tai khoan gan cho tai xe bat buoc phai co vai tro DRIVER. */
-    @Transactional(readOnly = true)
-    public boolean isDriverAccount(Long userId) {
-        return userRepository.findById(userId)
-                .map(account -> account.getRole() == Role.DRIVER)
-                .orElse(false);
-    }
-
     @Transactional
     public Driver save(DriverForm form) {
         // id null la them moi, co id la sua ban ghi dang co
@@ -100,13 +84,12 @@ public class DriverService {
 
         driver.setFullName(form.getFullName().trim());
         driver.setPhone(form.getPhone().trim());
-        driver.setLicenseNumber(blankToNull(form.getLicenseNumber()));
+        driver.setLicenseNumber(form.getLicenseNumber().trim());
         driver.setStatus(form.getStatus());
 
-        // Hai o chon duoi day de trong thi gan null, khong tra ve loi
-        driver.setUser(form.getUserId() == null ? null
-                : userRepository.findById(form.getUserId())
-                        .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tài khoản")));
+        if (driver.getUser() == null && !isBlank(form.getUsername())) {
+            driver.setUser(createAccount(form));
+        }
 
         driver.setDefaultVehicle(form.getDefaultVehicleId() == null ? null
                 : vehicleRepository.findById(form.getDefaultVehicleId())
@@ -136,8 +119,26 @@ public class DriverService {
         return newStatus;
     }
 
-    // O nhap khong bat buoc de trong gui len chuoi rong, luu vao DB nen la NULL cho gon
-    private String blankToNull(String value) {
-        return (value == null || value.isBlank()) ? null : value.trim();
+    /**
+     * Tao tai khoan vai tro DRIVER cho tai xe, ho ten lay theo ho so tai xe.
+     *
+     * Di qua UserService.save() chu khong tu dung User o day: ha chu thuong ten dang nhap
+     * va bam BCrypt mat khau (CBR-16) chi viet o mot cho, khong co ban thu hai de lech nhau.
+     */
+    private User createAccount(DriverForm form) {
+        UserForm account = new UserForm();
+        account.setUsername(form.getUsername());
+        account.setFullName(form.getFullName());
+        account.setRole(Role.DRIVER);
+        account.setStatus(UserStatus.ACTIVE);
+        account.setPassword(form.getPassword());
+
+        User saved = userService.save(account);
+        log.info("Tao tai khoan {} cho tai xe {}", saved.getUsername(), form.getFullName());
+        return saved;
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 }

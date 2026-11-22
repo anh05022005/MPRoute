@@ -32,15 +32,31 @@ public class DriverForm {
             message = "Số điện thoại phải đúng 10 chữ số và bắt đầu bằng số 0")
     private String phone;
 
+    @NotBlank(message = "Vui lòng nhập số giấy phép lái xe")
     @Size(max = 30, message = "Số giấy phép lái xe tối đa 30 ký tự")
     private String licenseNumber;
 
     /*
-     * Tai khoan dang nhap cua tai xe. Duoc phep de trong: co the tao ho so tai xe truoc,
-     * cap tai khoan sau. Nhung chua co tai khoan thi tai xe khong dang nhap xem tuyen
-     * cua minh duoc (BR05-01).
+     * Tai khoan dang nhap TAO MOI cung luc voi ho so tai xe, khong chon tu danh sach co san.
+     *
+     * Truoc day form cho chon mot tai khoan da tao o man Tai khoan, va thuc te da xay ra:
+     * tao tai khoan xong quen gan, tai xe dang nhap vao chi thay "chua duoc gan ho so".
+     * Tao luon o day thi mot lan bam Luu la tai xe co ngay tai khoan cua dung minh.
+     *
+     * Ba o duoi chi dung khi tai xe CHUA co tai khoan. Tai xe da co thi doi mat khau, khoa
+     * tai khoan o man Tai khoan nhu moi tai khoan khac. Bat buoc hay khong phu thuoc dang
+     * them hay dang sua nen kiem o DriverController, annotation o day chi kiem dinh dang —
+     * cung quy uoc voi UserForm, nhanh "^$" de o trong chi hien mot dong loi.
      */
-    private Long userId;
+    @Size(max = 50, message = "Tên đăng nhập tối đa 50 ký tự")
+    @Pattern(regexp = "^$|^[a-z0-9._]{3,50}$",
+            message = "Tên đăng nhập từ 3 ký tự, chỉ gồm chữ thường không dấu, chữ số, dấu chấm và gạch dưới")
+    private String username;
+
+    @Pattern(regexp = "^$|^.{6,72}$", message = "Mật khẩu phải từ 6 đến 72 ký tự")
+    private String password;
+
+    private String confirmPassword;
 
     // Xe thuong lai. Duoc phep de trong, dieu phoi van doi xe khac luc chot tuyen
     private Long defaultVehicleId;
@@ -53,8 +69,8 @@ public class DriverForm {
         form.setFullName(driver.getFullName());
         form.setPhone(driver.getPhone());
         form.setLicenseNumber(driver.getLicenseNumber());
-        // Hai quan he duoi day duoc phep NULL nen phai kiem truoc khi lay id
-        form.setUserId(driver.getUser() == null ? null : driver.getUser().getId());
+        // Xe mac dinh duoc phep NULL nen phai kiem truoc khi lay id.
+        // Tai khoan va mat khau co tinh KHONG do ra form, xem ghi chu o UserForm.from()
         form.setDefaultVehicleId(
                 driver.getDefaultVehicle() == null ? null : driver.getDefaultVehicle().getId());
         form.setStatus(driver.getStatus());
