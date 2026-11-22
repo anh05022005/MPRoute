@@ -118,7 +118,9 @@
      * tu hien .invalid-feedback khi no dung ngay sau o .is-invalid.
      */
     function anchorOf(control) {
-        var anchor = control.closest('.input-group') || control;
+        // .date-display: o ngay da duoc date-input.js boc lai, dong loi phai nam ngoai lop boc
+        // chu khong chen vao giua, keo dong chu dd/mm/yyyy bi can giua ca o lan dong loi
+        var anchor = control.closest('.input-group, .date-display') || control;
         var parent = anchor.parentElement;
         if (parent && parent.tagName !== 'FORM' && parent.tagName !== 'TD'
                 && getComputedStyle(parent).display === 'flex' && parent.children.length > 1) {

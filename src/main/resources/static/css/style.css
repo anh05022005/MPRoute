@@ -1274,3 +1274,27 @@ fieldset:disabled .btn {
 .app-toast-area {
   top: 2.5rem;
 }
+
+/* ============ Date inputs shown as dd/mm/yyyy (date-input.js) ============ */
+
+/* Bao quanh o ngay de dat dong chu dd/mm/yyyy len tren. block vi o ben trong cung la block
+   (form-control, driver-input): giu nguyen chieu cao, khong sinh khe dong duoi chan o */
+.date-display {
+  position: relative;
+  display: block;
+}
+.date-display-text {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  /* Bam xuyen qua dong chu xuong o goc de mo lich */
+  pointer-events: none;
+}
+.date-display-text.is-empty { color: var(--text-muted); }
+/* An phan chu mm/dd/yyyy cua Chrome nhung van giu cho, de o khong co lai va bieu tuong lich
+   ben phai van con */
+.date-display input::-webkit-datetime-edit { opacity: 0; }
+
