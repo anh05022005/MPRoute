@@ -81,10 +81,14 @@
 
             newRow.querySelector('.line-product').selectedIndex = 0;
             newRow.querySelector('.line-box-count').value = '';
+            // Dong mau la dong dau: no dang to do thi ban sao cung to do theo
+            newRow.querySelector('.line-product').classList.remove('is-invalid');
+            newRow.querySelector('.line-box-count').classList.remove('is-invalid');
             delete newRow.dataset.capped;
             linesBody.appendChild(newRow);
 
             reindexRows();
+            markChosenProducts();
             recalculateAll();
         });
 
@@ -96,12 +100,158 @@
         linesBody.addEventListener('change', onLineEdited);
         linesBody.addEventListener('input', onLineEdited);
 
+        /*
+         * O so thung chi nhan so nguyen duong. type="number" van de go "-", "e", "." va so 0,
+         * nen chan ngay tu phim bam; cai gi lot qua (dan bang Ctrl+V, go 0) thi loc lai trong
+         * keepPositiveInteger o su kien input ben duoi.
+         */
+        linesBody.addEventListener('keydown', function (event) {
+            if (!event.target.classList.contains('line-box-count')
+                    || event.ctrlKey || event.metaKey || event.altKey) {
+                return;
+            }
+            // Phim chu/so co key dai 1 ky tu; Backspace, Tab, mui ten... co ten dai hon nen di qua
+            if (event.key.length === 1 && !/[0-9]/.test(event.key)) {
+                event.preventDefault();
+            }
+        });
+
+        /*
+         * "0" -> "", "05" -> "5", con so am, so le, "1e5" thi xoa trang. Go 0 vao o trong
+         * nhu vay la khong hien gi, dung y "khong cho nhap 0"; o trong thi bam Luu se bi
+         * to do va nhac "Vui long nhap so thung".
+         */
+        function keepPositiveInteger(input) {
+            var value = input.value;
+            var cleaned = /^\d+$/.test(value) ? value.replace(/^0+/, '') : '';
+            // badInput: trinh duyet giu chu sai ("-", "e") nhung value lai la "" — gan lai de xoa
+            if (cleaned !== value || input.validity.badInput) {
+                input.value = cleaned;
+            }
+        }
+
         function onLineEdited(event) {
+            if (event.target.classList.contains('line-box-count')) {
+                keepPositiveInteger(event.target);
+            }
             var row = event.target.closest('.order-line');
             if (row) {
                 capBoxCountAtStock(row);
             }
+            if (event.target.classList.contains('line-product')) {
+                // Bo chon san pham thi xoa luon so thung: de lai thi dong trong nhu da co
+                // hang, chon san pham khac sau do lai mang theo so cu cua san pham truoc
+                if (event.target.value === '') {
+                    row.querySelector('.line-box-count').value = '';
+                }
+                markChosenProducts();
+                clearRowsWithoutProduct();
+            }
             recalculateAll();
+        }
+
+        /*
+         * Dong khong chon san pham thi may chu bo qua, khong bat buoc nhap gi. Nen bo to do
+         * o cac dong do khi: nguoi dung bo chon san pham o mot dong, hoac vua chon san pham
+         * dau tien sau loi "chua co dong chi tiet nao" (cac dong trong con lai het sai).
+         */
+        function clearRowsWithoutProduct() {
+            linesBody.querySelectorAll('.order-line').forEach(function (row) {
+                var productSelect = row.querySelector('.line-product');
+                if (productSelect.value === '') {
+                    productSelect.classList.remove('is-invalid');
+                    row.querySelector('.line-box-count').classList.remove('is-invalid');
+                }
+            });
+        }
+
+        /*
+         * Bam Luu ma co dong da chon san pham nhung o so thung con trong: to do cac o do,
+         * bao bang toast va khong gui form len may chu.
+         *
+         * Gan o pha capture cua window chu khong phai cua form: form-validation.js bat submit
+         * o pha capture cua document va dung han su kien khi co o go so 0. window dung truoc
+         * document tren duong di cua su kien, nen o trong va o so 0 duoc to do trong CUNG mot
+         * lan bam, khong phai bam Luu hai lan moi thay het cho sai.
+         *
+         * Chi la chan truoc cho do mat mot lan gui. May chu van kiem lai (invalidBoxCount
+         * trong OrderController) cho truong hop gui thang khong qua trinh duyet (CBR-15).
+         */
+        window.addEventListener('submit', function (event) {
+            if (event.target !== form) {
+                return;
+            }
+            var rows = linesBody.querySelectorAll('.order-line');
+
+            // BR02-02: chua dong nao chon san pham thi don khong co chi tiet nao — to do ca o
+            // san pham lan o so thung (o so thung da go so thi khong sai, khong to)
+            var noProductChosen = Array.prototype.every.call(rows, function (row) {
+                return row.querySelector('.line-product').value === '';
+            });
+            if (noProductChosen) {
+                rows.forEach(function (row) {
+                    row.querySelector('.line-product').classList.add('is-invalid');
+                    var input = row.querySelector('.line-box-count');
+                    if (input.value.trim() === '') {
+                        input.classList.add('is-invalid');
+                    }
+                });
+                event.preventDefault();
+                showErrorToast('Vui lòng chọn sản phẩm và nhập số thùng');
+                rows[0].querySelector('.line-product').focus();
+                return;
+            }
+
+            var emptyInputs = [];
+            rows.forEach(function (row) {
+                var input = row.querySelector('.line-box-count');
+                // badInput (go chu "e") da co form-validation.js bao "so khong hop le"
+                if (row.querySelector('.line-product').value !== ''
+                        && input.value.trim() === '' && !input.validity.badInput) {
+                    input.classList.add('is-invalid');
+                    emptyInputs.push(input);
+                }
+            });
+            if (emptyInputs.length === 0) {
+                return;
+            }
+            event.preventDefault();
+            showErrorToast('Vui lòng nhập số thùng');
+            emptyInputs[0].focus();
+        }, true);
+
+        /*
+         * Moi san pham chi duoc nam o MOT dong: san pham da chon o dong khac thi lam mo,
+         * ghi them "da chon" va khong cho bam. Hai dong cung mot san pham thi nguoi nhap
+         * phai tu cong so thung trong dau, va so "con ranh" hien o moi dong deu dung mot
+         * minh nhung cong lai thi vuot kho.
+         *
+         * Khong bao gio khoa lua chon dang dung cua chinh dong do: <option> bi disabled thi
+         * trinh duyet KHONG gui gia tri len may chu, dong do se mat san pham. Don cu da lo
+         * co hai dong trung thi ca hai dong van giu nguyen, chi cac dong khac bi chan.
+         */
+        function markChosenProducts() {
+            var selects = linesBody.querySelectorAll('.line-product');
+            var chosenIds = Array.prototype.map.call(selects, function (select) {
+                return select.value;
+            });
+
+            selects.forEach(function (select) {
+                Array.prototype.forEach.call(select.options, function (option) {
+                    if (option.value === '') {
+                        return;
+                    }
+                    // Giu ten goc mot lan de bo duoc chu "da chon" khi dong kia doi san pham
+                    if (!option.hasAttribute('data-label')) {
+                        option.setAttribute('data-label', option.textContent);
+                    }
+                    var takenElsewhere = option.value !== select.value
+                        && chosenIds.indexOf(option.value) !== -1;
+                    option.disabled = takenElsewhere;
+                    option.textContent = option.getAttribute('data-label')
+                        + (takenElsewhere ? ' đã chọn' : '');
+                });
+            });
         }
 
         /*
@@ -135,10 +285,13 @@
                 // Xoa het thi khong con cho go. Doi lai thanh dong trong.
                 rows[0].querySelector('.line-product').selectedIndex = 0;
                 rows[0].querySelector('.line-box-count').value = '';
+                rows[0].querySelector('.line-product').classList.remove('is-invalid');
+                rows[0].querySelector('.line-box-count').classList.remove('is-invalid');
             } else {
                 event.target.closest('.order-line').remove();
             }
             reindexRows();
+            markChosenProducts();
             recalculateAll();
         });
 
@@ -244,9 +397,41 @@
         }
 
         reindexRows();
+        markChosenProducts();
         recalculateAll();
 
         initCustomerSearch(customerSelect);
+    }
+
+    /*
+     * Toast do cung kieu toast loi cua layout: tu an sau 5 giay. Bam Luu nhieu lan thi chi
+     * giu mot toast, khong de chong len nhau thanh cot.
+     */
+    function showErrorToast(message) {
+        var area = document.querySelector('.app-toast-area');
+        if (!area || !window.bootstrap) {
+            window.alert(message);
+            return;
+        }
+        var previous = area.querySelector('.toast[data-order-form-toast]');
+        if (previous) {
+            previous.remove();
+        }
+
+        var toast = document.createElement('div');
+        toast.className = 'toast align-items-center text-bg-danger border-0';
+        toast.setAttribute('role', 'alert');
+        toast.setAttribute('aria-live', 'assertive');
+        toast.setAttribute('aria-atomic', 'true');
+        toast.setAttribute('data-bs-delay', '5000');
+        toast.setAttribute('data-order-form-toast', 'true');
+        toast.innerHTML = '<div class="d-flex"><div class="toast-body"></div>'
+            + '<button type="button" class="btn-close btn-close-white me-2 m-auto"'
+            + ' data-bs-dismiss="toast" aria-label="Đóng"></button></div>';
+        toast.querySelector('.toast-body').textContent = message;
+
+        area.appendChild(toast);
+        bootstrap.Toast.getOrCreateInstance(toast).show();
     }
 
     // ==================== Phan 2: o go de tim khach hang ====================

@@ -532,6 +532,17 @@ textarea::placeholder,
   color: var(--text-muted);
 }
 
+/* ============ Bang chi tiet tren form don hang ============ */
+
+/* Chon san pham thi hien dong "Con ranh ... thung" duoi o chon, dong cao them. Ca bang
+   dang canh giua theo chieu doc (align-middle) nen o so thung va cac con so bi day xuong
+   giua dong moi, lech khoi o san pham. Canh tren de moi thu thang hang voi o san pham */
+#order-lines-body td { vertical-align: top; }
+/* O chon cao 33px, dong chu so cao 22.5px: dem them (33 - 22.5) / 2 ~ 5px de con so nam
+   ngang giua o chon. Nut xoa cao 25px thi dem them (33 - 25) / 2 = 4px */
+#order-lines-body td.num { padding-top: 13px; }
+#order-lines-body td:last-child { padding-top: 12px; }
+
 /* ============ Hop xac nhan dung chung (thay cho confirm() cua trinh duyet) ============ */
 
 .confirm-dialog .modal-body { line-height: 1.6; }

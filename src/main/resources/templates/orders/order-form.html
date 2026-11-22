@@ -141,7 +141,7 @@
                         <option th:each="product : ${products}"
                                 th:value="${product.id}"
                                 th:selected="${product.id == row.productId}"
-                                th:text="${product.name} + ' (' + ${product.unit} + ')'"
+                                th:text="${product.name}"
                                 th:attr="data-weight=${product.weightPerBox},
                                          data-volume=${product.volumePerBox},
                                          data-price=${product.unitPrice},
