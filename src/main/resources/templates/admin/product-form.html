@@ -38,10 +38,13 @@
                 <div class="invalid-feedback" th:errors="*{name}">Lỗi</div>
             </div>
 
+            <!-- Khoa o nay: ca he thong tinh theo thung (kg/thung, m3/thung, gia mot thung,
+                 so thung trong don va trong kho). Cho go "Loc" hay "Chai" thi chu tren man
+                 hinh khong con khop voi con so that, nen chi hien "Thung" de doc -->
             <div class="col-md-4 col-xl-3">
-                <label for="unit" class="form-label">Đơn vị tính <span class="text-danger">*</span></label>
-                <input type="text" id="unit" class="form-control" th:field="*{unit}"
-                       th:classappend="${#fields.hasErrors('unit')} ? 'is-invalid'" placeholder="Thùng">
+                <label for="unit" class="form-label">Đơn vị tính</label>
+                <input type="text" id="unit" class="form-control" th:field="*{unit}" readonly
+                       th:classappend="${#fields.hasErrors('unit')} ? 'is-invalid'">
                 <div class="invalid-feedback" th:errors="*{unit}">Lỗi</div>
             </div>
 
