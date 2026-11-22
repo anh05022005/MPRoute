@@ -28,10 +28,15 @@
     -->
     <link th:if="${needsMap}" rel="stylesheet" th:href="@{/css/leaflet.css}">
 </head>
-<body>
+<!--
+    Hai man hinh tai xe (/driver/...) tu ve thanh tieu de rieng kieu ung dung dien thoai: bien
+    so xe ben trai, nut menu ben phai. Thanh tieu de cua may tinh o day chiem hai dong tren
+    man hinh 360px nen an di, va bo le cua <main> de thanh duoi cung sat mep man hinh.
+-->
+<body th:with="isDriverApp=${#strings.startsWith(currentPath ?: '', '/driver/')}">
 
 <!-- ============ Thanh tieu de ============ -->
-<header class="app-header d-flex justify-content-between align-items-center">
+<header th:unless="${isDriverApp}" class="app-header d-flex justify-content-between align-items-center">
     <div class="app-brand">
         <span class="app-logo" aria-hidden="true">MP</span>
         <span class="app-name">Minh Phú — Quản lý giao hàng</span>
@@ -127,7 +132,7 @@
 </nav>
 
 <!-- ============ Vung noi dung ============ -->
-<main class="container-fluid py-3">
+<main th:class="${isDriverApp} ? 'driver-main' : 'container-fluid py-3'">
 
     <!-- Cho nay duoc thay bang manh noi dung ma trang con truyen vao -->
     <div th:replace="${content}">Nội dung trang</div>

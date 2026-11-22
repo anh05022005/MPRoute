@@ -2,71 +2,146 @@
 <!--
     CN-05-11 — Lich su cac tuyen tai xe da chay.
 
-    Man hinh nay tai xe mo ra luc ranh chu khong phai luc dang chay, nen khong can rut gon
-    nhu SCR-12: hien du ca ba con so ket qua de doi chieu voi so quy cuoi thang.
+    Hai lop tren cung mot trang:
+      - Danh sach: moi ngay mot dong, liet ke ket qua tung diem de tai xe nhin la biet hom do
+        co diem nao that bai hay hoan. O tim kiem loc ngay tren trinh duyet.
+      - Bam mot ngay: mo lai dung giao dien Tuyen hom nay nhung CHI XEM — moi nut bi khoa,
+        vi tuyen da xong khong con gi de cap nhat.
+    Ca hai lop deu ve san tu may chu, JavaScript chi an / hien (js/driver-route.js), nen khong
+    can them duong dan nao o Controller va khong co duong nao nhan id tuyen tu ben ngoai (BR05-01).
 -->
 <html lang="vi"
       xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout :: main('Lịch sử tuyến', ~{::content})}">
 <body>
 
-<div th:fragment="content" class="driver-screen">
+<div th:fragment="content" class="driver-app driver-history">
 
-    <div class="toolbar">
-        <div class="section-label mb-0">Các tuyến đã chạy</div>
-        <a class="btn btn-sm btn-outline-secondary push-right" th:href="@{/driver/my-route}">
-            Về tuyến hôm nay</a>
-    </div>
+    <header class="driver-topbar">
+        <div class="driver-topbar-title">
+            <!-- Dang xem mot ngay thi nut nay quay ve danh sach, JavaScript doi dich den -->
+            <a class="driver-icon-button driver-back" th:href="@{/driver/my-route}" aria-label="Về tuyến hôm nay">
+                <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+            </a>
+            <span>Lịch sử tuyến</span>
+        </div>
+        <div th:replace="~{fragments/driver :: menu('/driver/my-route', 'Tuyến hôm nay')}"></div>
+    </header>
 
-    <div th:if="${history.isEmpty()}" class="panel">
-        <div class="text-sub small">
+    <!-- ============ Danh sach cac ngay ============ -->
+    <div class="history-list-view">
+
+        <div th:unless="${history.isEmpty()}" class="driver-searchbar">
+            <label class="driver-search">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                <input type="search" class="history-search" aria-label="Tìm tuyến" autocomplete="off"
+                       placeholder="Tìm theo ngày, mã đơn, tên tạp hóa">
+            </label>
+        </div>
+
+        <div th:if="${history.isEmpty()}" class="driver-empty">
             Bạn chưa chạy tuyến nào trong những ngày trước. Tuyến của hôm nay không hiện ở đây —
-            xem ở màn hình <strong>Tuyến hôm nay</strong>.
-        </div>
-    </div>
-
-    <div th:each="entry : ${history}" class="stop-card">
-        <div class="stop-card-title">
-            <span th:text="${#temporals.format(entry.route().deliveryDate, 'dd/MM/yyyy')}">26/08/2026</span>
-            <span class="status-tag"
-                  th:classappend="${entry.route().status.name() == 'COMPLETED'} ? 'status-tag-success' : 'status-tag-muted'"
-                  th:text="${entry.route().status.displayName}">Hoàn thành</span>
-        </div>
-
-        <div class="small text-sub"
-             th:text="${entry.route().code} + ' · ' + ${entry.route().vehicle.licensePlate}
-                      + ' · ' + ${#numbers.formatDecimal(entry.route().totalDistance / 1000, 1, 'POINT', 1, 'COMMA')} + ' km'">
-            TT26082602 · 29H-123.45 · 31,1 km
+            xem ở màn hình <b>Tuyến hôm nay</b>.
         </div>
 
         <!--
-            Ba con so tach bach chu khong gop thanh "3/3": giao that bai va hoan la hai viec
-            khac han nhau, gop lai thi cuoi thang khong doi chieu duoc voi bao cao cua dieu phoi.
+            data-search gom nhung thu khong hien tren dong nhung tai xe hay go de tim: ma don,
+            ma tuyen, ten moi diem (dong chi hien 3 diem dau). Chu tren dong JavaScript tu doc them.
         -->
-        <div class="metric-row mt-2">
-            <div>
-                <div class="metric-label">Thành công</div>
-                <div class="metric-value metric-value-sm"
-                     th:text="${entry.summary().deliveredCount()} + ' / ' + ${entry.route().stops.size()}">1 / 3</div>
-            </div>
-            <div>
-                <div class="metric-label">Thất bại</div>
-                <div class="metric-value metric-value-sm"
-                     th:text="${entry.summary().failedCount()}">1</div>
-            </div>
-            <div>
-                <div class="metric-label">Hoãn</div>
-                <div class="metric-value metric-value-sm"
-                     th:text="${entry.summary().postponedCount()}">1</div>
-            </div>
-            <div>
-                <div class="metric-label">Tiền đã thu</div>
-                <div class="metric-value metric-value-sm"
-                     th:text="${#numbers.formatInteger(entry.summary().collectedAmount(), 0, 'POINT')} + 'đ'">5.000.000đ</div>
-            </div>
-        </div>
+        <a th:each="entry : ${history}" class="history-entry"
+           th:with="route=${entry.route()}"
+           th:href="'#route-' + ${route.id}"
+           th:data-search="${route.code} + ' ' + ${#temporals.format(route.deliveryDate, 'd/M/yyyy')} + ' '
+                           + ${#strings.listJoin(route.stops.![order.code + ' ' + order.customer.name], ' ')}">
+            <span class="history-entry-head">
+                <span class="history-entry-date">
+                    <th:block th:replace="~{fragments/driver :: date-label(${route.deliveryDate})}"></th:block>
+                </span>
+                <span class="driver-tag"
+                      th:classappend="${route.status.name() == 'COMPLETED'} ? 'driver-tag-success'
+                                      : (${route.status.name() == 'INCIDENT'} ? 'driver-tag-danger' : 'driver-tag-neutral')"
+                      th:text="${route.status.displayName}">Hoàn thành</span>
+                <svg class="history-entry-arrow" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+            </span>
+            <!-- That bai va hoan in dam: day la hai thu tai xe can nho khi khach goi hoi lai -->
+            <span class="history-entry-stops">
+                <span th:each="stop, stopStat : ${route.stops}" th:if="${stopStat.index < 3}" class="history-entry-stop">
+                    <span class="history-entry-customer" th:text="${stop.order.customer.name}">Tạp hóa Mai Lan</span>
+                    <span class="history-entry-result"
+                          th:classappend="${stop.status.name() == 'FAILED'} ? 'is-failed'
+                                          : (${stop.status.name() == 'POSTPONED'} ? 'is-postponed')"
+                          th:text="${stop.status.displayName}">Đã giao</span>
+                </span>
+                <span th:if="${route.stops.size() > 3}" class="history-entry-more"
+                      th:text="'và ' + (${route.stops.size()} - 3) + ' điểm khác'">và 1 điểm khác</span>
+            </span>
+        </a>
+
+        <div class="driver-empty history-no-match" hidden>Không tìm thấy tuyến nào khớp.</div>
     </div>
 
+    <!-- ============ Xem lai mot ngay (chi xem) ============ -->
+    <section th:each="entry : ${history}" class="history-detail"
+             th:with="route=${entry.route()}"
+             th:data-route-id="${route.id}" hidden>
+
+        <div class="driver-subbar driver-subbar-stacked">
+            <div class="driver-subbar-head">
+                <b><th:block th:replace="~{fragments/driver :: date-label(${route.deliveryDate})}"></th:block></b>
+                <span class="driver-tag"
+                      th:classappend="${route.status.name() == 'COMPLETED'} ? 'driver-tag-success'
+                                      : (${route.status.name() == 'INCIDENT'} ? 'driver-tag-danger' : 'driver-tag-neutral')"
+                      th:text="${route.status.displayName}">Hoàn thành</span>
+            </div>
+            <span class="driver-subbar-line">
+                <!-- Dem diem GIAO THANH CONG chu khong dem diem da co ket qua: tuyen nao cung xong het -->
+                <span th:text="${entry.summary().deliveredCount()} + '/' + ${route.stops.size()} + ' điểm'">1/2 điểm</span>
+                <th:block th:if="${route.totalDistance != null}">
+                    <span class="driver-dot" aria-hidden="true">•</span>
+                    <span th:text="'Tổng ' + ${#numbers.formatDecimal(route.totalDistance / 1000, 1, 'POINT', 1, 'COMMA')} + ' km'">Tổng 19,1 km</span>
+                </th:block>
+            </span>
+        </div>
+
+        <div class="driver-content">
+            <div class="driver-stop-list">
+                <section th:each="stop, stopStat : ${route.stops}" class="driver-stop">
+                    <button type="button" class="driver-stop-head"
+                            th:attr="aria-expanded=${stopStat.first}, aria-controls='history-stop-' + ${stop.id}">
+                        <span class="driver-stop-heading">
+                            <span class="driver-stop-name"
+                                  th:text="${stop.sequence} + '. ' + ${stop.order.customer.name}">1. Tạp hóa Mai Lan</span>
+                            <span th:replace="~{fragments/driver :: stop-tag(${stop}, false)}"></span>
+                        </span>
+                        <span class="driver-stop-time"
+                              th:with="shownTime=${stop.actualArrival ?: stop.estimatedArrival}"
+                              th:text="${shownTime != null} ? ${#temporals.format(shownTime, 'HH:mm')} : ''">21:25</span>
+                        <svg class="driver-chevron" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+                    </button>
+                    <div class="driver-stop-body" th:id="'history-stop-' + ${stop.id}" th:hidden="${!stopStat.first}">
+                        <div th:replace="~{fragments/driver :: stop-details(${stop}, true)}"></div>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- Giu nguyen thanh nut cua man Tuyen hom nay nhung khoa lai: nhin la biet day chi de xem -->
+        <div class="driver-actionbar">
+            <button type="button" class="driver-btn driver-btn-primary driver-btn-main" disabled>Đã giao xong</button>
+            <div class="driver-action-grid">
+                <button type="button" class="driver-btn driver-btn-outline" disabled>Giao thất bại</button>
+                <button type="button" class="driver-btn driver-btn-outline" disabled>Hoãn</button>
+                <button type="button" class="driver-btn driver-btn-outline-danger" disabled>Báo sự cố</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Controller cua trang nay khong dat needsDriverJs, nen tu nap o day (defer: chay sau khi doc xong trang) -->
+    <script th:src="@{/js/driver-route.js}" defer></script>
 </div>
 
 </body>

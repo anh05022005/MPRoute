@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<!--
+    Manh dung chung cho hai man hinh tai xe: Tuyen hom nay (SCR-12) va Lich su tuyen (CN-05-11).
+
+    Tach ra day vi hai man hinh ve CUNG mot diem giao theo cung mot kieu — man lich su chi
+    khac la cac nut bi khoa (readOnly). Viet hai lan thi som muon hai ban se lech nhau.
+
+    Cach dung:
+        <div th:replace="~{fragments/driver :: menu('/driver/history', 'Lịch sử tuyến')}"></div>
+        <span th:replace="~{fragments/driver :: stop-tag(${stop}, ${isCurrent})}"></span>
+        <div th:replace="~{fragments/driver :: stop-details(${stop}, false)}"></div>
+        <th:block th:replace="~{fragments/driver :: date-label(${route.deliveryDate})}"></th:block>
+-->
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- ============ Nut menu goc phai thanh tieu de ============ -->
+<!--
+    Tai xe khong co thanh menu nhu dieu phoi vien: ca ung dung chi co hai man hinh, nen gom
+    lien ket sang man kia, doi mat khau va dang xuat vao mot nut ba gach cho do chiem cho.
+-->
+<div th:fragment="menu(otherPath, otherLabel)" class="driver-menu">
+    <button type="button" class="driver-icon-button driver-menu-toggle"
+            aria-label="Menu" aria-expanded="false" aria-controls="driver-menu-panel">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <div class="driver-menu-backdrop" hidden></div>
+    <div class="driver-menu-panel" id="driver-menu-panel" hidden>
+        <div class="driver-menu-name" th:text="${#authentication.principal.fullName}">Nguyễn Văn Hùng</div>
+        <a class="driver-menu-item" th:href="@{${otherPath}}" th:text="${otherLabel}">Lịch sử tuyến</a>
+        <a class="driver-menu-item" th:href="@{/change-password}">Đổi mật khẩu</a>
+        <!-- Dang xuat phai la POST, giong o layout: link GET thi trang khac lua bam ho duoc (CSRF) -->
+        <form th:action="@{/logout}" method="post" class="m-0">
+            <button type="submit" class="driver-menu-item">Đăng xuất</button>
+        </form>
+    </div>
+</div>
+
+<!-- ============ "Thu Nam, 05/11/2026" ============ -->
+<!--
+    Khong dung #temporals.dayOfWeekName: ham do theo ngon ngu cua trinh duyet, dien thoai
+    cai tieng Anh se hien "Thursday". dayOfWeek.value cua Java la 1 = Thu Hai ... 7 = Chu Nhat.
+-->
+<th:block th:fragment="date-label(date)"
+          th:text="${#strings.arraySplit('Thứ Hai,Thứ Ba,Thứ Tư,Thứ Năm,Thứ Sáu,Thứ Bảy,Chủ Nhật', ',')[date.dayOfWeek.value - 1]}
+                   + ', ' + ${#temporals.format(date, 'dd/MM/yyyy')}">Thứ Năm, 05/11/2026</th:block>
+
+<!-- ============ Nhan trang thai cua mot diem giao ============ -->
+<!--
+    Diem dang lam luon hien "Dang giao" du trong CSDL no con PENDING: may chu chon diem nay
+    la diem hien tai (currentStopOf), voi tai xe thi do chinh la diem dang giao.
+    "Cho giao" de chu tron khong nen — diem chua toi luot khong can keo mat.
+    "Giao that bai" rut con "That bai": nhan nam cung dong voi ten khach tren man 360px, ten
+    dai la nhan bi day xuong dong; dong nay da ro la chuyen giao hang.
+-->
+<span th:fragment="stop-tag(stop, isCurrent)"
+      th:with="code=${isCurrent ? 'DELIVERING' : stop.status.name()}"
+      class="driver-tag"
+      th:classappend="${code == 'DELIVERING'} ? 'driver-tag-info'
+                      : (${code == 'DELIVERED'} ? 'driver-tag-done'
+                      : (${code == 'FAILED'} ? 'driver-tag-danger'
+                      : (${code == 'POSTPONED'} ? 'driver-tag-warning' : 'driver-tag-plain')))"
+      th:text="${isCurrent} ? 'Đang giao' : (${code == 'FAILED'} ? 'Thất bại' : ${stop.status.displayName})">Chờ giao</span>
+
+<!-- ============ Than mot diem giao khi mo ra ============ -->
+<div th:fragment="stop-details(stop, readOnly)" class="driver-stop-details"
+     th:with="isDone=${stop.status.name() != 'PENDING' and stop.status.name() != 'DELIVERING'}">
+
+    <div class="driver-info-row">
+        <svg class="driver-info-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>
+        <span class="driver-info-text driver-address" th:text="${stop.order.deliveryAddress}">18 Linh Đàm, Hoàng Mai</span>
+        <!--
+            Chi duong bang TOA DO chu khong bang dia chi: dia chi o Ha Noi tra ve khong dung so
+            nha (docs/09), con toa do thi luon dung cho da ghim tren ban do luc tao don.
+        -->
+        <a th:unless="${readOnly}" class="driver-chip driver-chip-primary" target="_blank" rel="noopener"
+           th:href="'https://www.google.com/maps/dir/?api=1&amp;destination='
+                    + ${stop.order.latitude} + ',' + ${stop.order.longitude}">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>
+            Chỉ đường</a>
+        <span th:if="${readOnly}" class="driver-chip driver-chip-primary is-disabled" aria-disabled="true">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>
+            Chỉ đường</span>
+    </div>
+
+    <div class="driver-info-row">
+        <svg class="driver-info-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        <span class="driver-info-text driver-contact">
+            <span class="driver-contact-name"
+                  th:text="${stop.order.customer.contactPerson} ?: ${stop.order.customer.name}">Trịnh Mai Lan</span>
+            <span class="driver-contact-phone" th:text="${stop.order.customer.phone}">0912345015</span>
+        </span>
+        <!-- tel: mo thang ung dung goi cua dien thoai -->
+        <a th:unless="${readOnly}" class="driver-chip" th:href="'tel:' + ${stop.order.customer.phone}">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>
+            Gọi khách</a>
+        <span th:if="${readOnly}" class="driver-chip is-disabled" aria-disabled="true">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>
+            Gọi khách</span>
+    </div>
+
+    <!--
+        Ghi chu va ly do cung mot kieu dong: bieu tuong, nhan xam, noi dung dam. Ly do that bai /
+        hoan dung ngay duoi ghi chu chu khong nhot vao khung rieng — nguoi mo lai mot diem da xong
+        can biet "vi sao" truoc tien, ngay sau dia chi va nguoi lien he.
+    -->
+    <div th:if="${!#strings.isEmpty(stop.order.customer.deliveryNote)}" class="driver-note">
+        <svg class="driver-info-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+        <span><span class="driver-note-label">Ghi chú:</span>
+            <span th:text="${stop.order.customer.deliveryNote}">Chỉ nhận buổi sáng trước 11h</span></span>
+    </div>
+    <div th:if="${!#strings.isEmpty(stop.order.note)}" class="driver-note">
+        <svg class="driver-info-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+        <span><span class="driver-note-label">Ghi chú:</span>
+            <span th:text="${stop.order.note}">Gọi trước 15 phút khi tới</span></span>
+    </div>
+
+    <div th:if="${stop.status.name() == 'FAILED'}" class="driver-note driver-note-danger">
+        <svg class="driver-info-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg>
+        <span><span class="driver-note-label">Lý do thất bại:</span>
+            <span th:text="${stop.failureReason != null} ? ${stop.failureReason.displayName} : 'Không rõ'">Khách không có mặt</span><th:block
+                th:if="${stop.failureNote != null}" th:text="' — ' + ${stop.failureNote}"> — Gọi 2 lần không nghe máy</th:block></span>
+    </div>
+
+    <div th:if="${stop.status.name() == 'POSTPONED' and stop.failureNote != null}" class="driver-note">
+        <svg class="driver-info-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+        <span><span class="driver-note-label">Lý do hoãn:</span>
+            <span th:text="${stop.failureNote}">khách ngủ quên</span></span>
+    </div>
+
+    <!--
+        Hang va tien thut vao thang cot chu phia tren (bo qua cot bieu tuong), khong ke khung:
+        day la so lieu de doi chieu, nhan xam nho ben trai, so ben phai.
+    -->
+    <div class="driver-order">
+        <!-- Danh sach hang phai do xuong, de tai xe dem thung ngay tren xe -->
+        <div class="driver-order-group">
+            <div class="driver-order-label">Hàng giao</div>
+            <div th:each="item : ${stop.order.items}" class="driver-order-line">
+                <span th:text="${item.product.name}">Nước giặt 3.5L</span>
+                <span class="driver-order-qty" th:text="${item.boxCount} + ' thùng'">10 thùng</span>
+            </div>
+        </div>
+
+        <!--
+            Chua giao: so PHAI THU tren don. Giao xong: so THUC THU ghi o diem dung — cuoi ngay
+            doi soat quy phai lay so that. That bai / hoan thi ghi "Chua thu" chu khong ghi 0d:
+            0d de lan voi don chuyen khoan truoc, von cung thu 0d ma la da thanh toan xong.
+        -->
+        <div class="driver-order-group"
+             th:with="notCollected=${stop.status.name() == 'FAILED' or stop.status.name() == 'POSTPONED'},
+                      amount=${isDone ? (stop.collectedAmount ?: 0) : stop.order.amountToCollect}">
+            <div class="driver-order-line">
+                <span class="driver-order-key">Thanh toán</span>
+                <span th:text="${stop.order.paymentMethod.displayName}">Tiền mặt</span>
+            </div>
+            <div class="driver-order-line">
+                <span class="driver-order-key" th:text="${isDone} ? 'Đã thu' : 'Phải thu'">Phải thu</span>
+                <span th:if="${notCollected}" class="driver-order-muted">Chưa thu</span>
+                <!-- In dam khi lon hon 0 (docs/05): do la so tien that su phai cam ve -->
+                <span th:unless="${notCollected}" class="driver-pay-amount"
+                      th:classappend="${amount <= 0} ? 'is-zero'"
+                      th:text="${#numbers.formatInteger(amount, 1, 'POINT')} + 'đ'">25.400.000đ</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

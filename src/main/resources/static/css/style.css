@@ -908,30 +908,9 @@ textarea::placeholder,
   text-shadow: 0 0 2px #FFFFFF, 0 0 2px #FFFFFF, 0 0 3px #FFFFFF;
 }
 
-/* ============ SCR-12 driver screen (phone, 360px and up) ============ */
+/* ============ Stop card (public tracking page, incident options) ============ */
 
-/* The driver holds the phone one-handed on a moving vehicle: everything is one
-   column, tap targets stay large, and only one stop is ever highlighted. */
 .driver-screen { max-width: 560px; margin: 0 auto; }
-
-.driver-header { margin-bottom: 12px; }
-.driver-route-code {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--fs-heading);
-  font-weight: 600;
-}
-.driver-progress {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  background: var(--blue-50);
-  border: 1px solid var(--blue-100);
-  border-radius: 6px;
-  padding: 11px 13px;
-  margin-bottom: 14px;
-}
 
 .stop-card {
   border: 1px solid var(--border);
@@ -940,19 +919,6 @@ textarea::placeholder,
   padding: 11px 13px;
   margin-bottom: 10px;
 }
-/* Exactly one card carries this: the stop the driver is on right now (BR05-04) */
-.stop-card.is-current {
-  border-left-color: var(--blue-500);
-  border-left-width: 4px;
-  background: #FFFFFF;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, .08);
-}
-/* Finished stops fade back so the eye skips them */
-.stop-card.is-done { opacity: 0.55; }
-/* ...but a finished stop the driver opened again must be readable */
-.stop-card.is-done:has(.collapse.show, .collapsing) { opacity: 1; }
-.stop-toggle { cursor: pointer; }
-
 .stop-card-title {
   display: flex;
   align-items: center;
@@ -960,7 +926,6 @@ textarea::placeholder,
   font-weight: 600;
   margin-bottom: 3px;
 }
-.stop-address { margin: 6px 0 3px; }
 .stop-items {
   background: var(--surface-stripe);
   border: 1px solid var(--border);
@@ -978,21 +943,575 @@ textarea::placeholder,
   font-size: var(--fs-label);
   margin-bottom: 8px;
 }
-.stop-amount { margin: 8px 0 10px; }
-.stop-amount strong { font-size: var(--fs-heading); }
 
-.stop-actions {
+/* ============ SCR-12 driver app (phone, 360px and up) ============ */
+
+/* The driver holds the phone one-handed on a moving vehicle: one column, text a size up
+   from the office screens, every action in a bar under the thumb, and only the stop being
+   worked on is open. Layout hides its desktop header on /driver/... and the app draws
+   its own bars. */
+.driver-main { padding: 0; }
+body:has(.driver-app) { background-color: var(--surface-header); }
+
+.driver-app {
+  --driver-ink: #1B2733;
+  --driver-ink-soft: #44515E;
+  --driver-muted: #5C6B7A;
+  --driver-faint: #8A97A5;
+  --driver-control: #8896A5;
+  --driver-line: #D9E1E8;
+  --driver-line-soft: #E3E9EF;
+  --driver-hover: #F2F5F8;
+  --driver-blue: #1F76C2;
+  --driver-blue-ink: #1664A8;
+  --driver-blue-bg: #DCEBF8;
+  --driver-red: #B42318;
+  --driver-red-dark: #912018;
+  --driver-red-bg: #FBE6E3;
+  --driver-teal: #0B6470;
+  --driver-teal-bg: #D9F0F3;
+  --driver-green: #1D6B3A;
+  --driver-green-bg: #E1F2E7;
+  --driver-grey-bg: #E1E6EC;
+  --driver-focus: rgba(31, 118, 194, 0.25);
+
+  max-width: 560px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: #FFFFFF;
+  color: var(--driver-ink);
+  font-size: 17px;
+  line-height: 1.4;
+}
+@media (min-width: 576px) {
+  .driver-app {
+    border-left: 1px solid var(--driver-line);
+    border-right: 1px solid var(--driver-line);
+  }
+}
+
+/* ---------- Top bar ---------- */
+
+.driver-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+  flex: none;
+  height: 56px;
+  padding: 0 4px 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--blue-900);
+  color: #FFFFFF;
+}
+.driver-history .driver-topbar { padding-left: 4px; }
+.driver-topbar-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 20px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.driver-history .driver-topbar-title { gap: 0; }
+.driver-logo {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: var(--driver-blue);
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.driver-icon-button {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.driver-icon-button:hover,
+.driver-icon-button[aria-expanded="true"] { background: rgba(255, 255, 255, 0.12); color: #FFFFFF; }
+
+/* ---------- Menu (top right) ---------- */
+
+.driver-menu { position: relative; }
+.driver-menu-backdrop {
+  position: fixed;
+  top: 56px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1035;
+  background: rgba(11, 24, 38, 0.35);
+}
+.driver-menu-panel {
+  position: absolute;
+  top: 46px;
+  right: 4px;
+  z-index: 1040;
+  width: 280px;
+  max-width: calc(100vw - 16px);
+  background: #FFFFFF;
+  border: 1px solid #C4D0DB;
+  border-radius: 8px;
+  box-shadow: 0 4px 14px rgba(11, 24, 38, 0.2);
+  overflow: hidden;
+  color: var(--driver-ink);
+}
+.driver-menu-name {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--driver-line-soft);
+  font-size: 18px;
+  font-weight: 700;
+}
+.driver-menu-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 0;
+  border-bottom: 1px solid var(--driver-line-soft);
+  background: #FFFFFF;
+  color: var(--driver-ink);
+  font: inherit;
+  font-size: 17px;
+  text-align: left;
+  text-decoration: none;
+}
+.driver-menu-panel form .driver-menu-item { border-bottom: 0; }
+.driver-menu-item:hover { background: var(--driver-hover); color: var(--driver-ink); }
+
+/* ---------- Line under the top bar: date, progress, distance ---------- */
+
+.driver-subbar {
+  flex: none;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--driver-line);
+  font-size: 16px;
+  line-height: 1.3;
+  color: var(--driver-ink-soft);
+}
+.driver-subbar b { font-weight: 700; color: var(--driver-ink); }
+.driver-dot { padding: 0 8px; color: var(--driver-control); }
+.driver-subbar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.driver-subbar-head b { font-size: 18px; }
+.driver-subbar-stacked .driver-subbar-line { display: block; margin-top: 4px; }
+
+.driver-content { flex: 1 0 auto; padding: 0 16px; }
+
+.driver-notice {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 16px;
+}
+/* Darker than --warning: the bright amber on its own background reads below 4.5:1 */
+.driver-notice-warning { background: var(--warning-bg); color: #7A4F0F; }
+.driver-notice-danger { background: var(--driver-red-bg); color: var(--driver-red); }
+.driver-empty { padding: 24px 0; font-size: 16px; color: var(--driver-muted); }
+.driver-empty-title {
+  margin-bottom: 4px;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--driver-ink);
+}
+
+/* ---------- End-of-route summary (CN-05-10) ---------- */
+
+/* Tuyen da xong: chip "Da xong 16:20" day sang phai thanh ngay. Man hep qua thi chip xuong
+   dong duoi chu khong ep chu ngay va km bi cat */
+.driver-subbar-done {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 8px;
+}
+
+/* Tong ket cuoi danh sach diem: nhan xam ben trai, so ben phai, dong tien in dam rieng mot
+   khuc duoi duong ke — nhin la thay ngay con so phai nop */
+.driver-summary { padding: 14px 0 24px; }
+.driver-summary-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 16px;
+  color: var(--driver-muted);
+}
+.driver-summary-row > span:last-child { color: var(--driver-ink); }
+.driver-summary-row + .driver-summary-row { margin-top: 8px; }
+.driver-summary-row.driver-summary-total {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--driver-line);
+  color: var(--driver-ink);
+}
+.driver-summary-total b { font-size: 19px; font-weight: 700; }
+
+/* ---------- Stop list (accordion) ---------- */
+
+.driver-stop { border-bottom: 1px solid var(--driver-line-soft); }
+.driver-stop-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 16px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.driver-stop-head:focus-visible { outline: 2px solid var(--driver-blue); outline-offset: 2px; }
+.driver-stop-heading {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.driver-stop-name { font-size: 19px; font-weight: 700; line-height: 1.25; }
+.driver-stop-time { flex: none; font-size: 18px; font-weight: 600; }
+.driver-chevron { flex: none; color: var(--driver-muted); transition: transform 0.15s; }
+.driver-stop-head[aria-expanded="true"] .driver-chevron { transform: rotate(180deg); }
+/* Stops after the current one go grey so the eye lands on the one being worked on */
+.driver-stop.is-upcoming .driver-stop-name,
+.driver-stop.is-upcoming .driver-stop-time,
+.driver-stop.is-upcoming .driver-tag { color: var(--driver-faint); }
+
+.driver-stop-body { padding-bottom: 16px; }
+.driver-info-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+}
+.driver-info-row + .driver-info-row { margin-top: 8px; }
+.driver-info-icon { flex: none; color: var(--driver-muted); }
+.driver-info-text { flex: 1; min-width: 0; }
+.driver-address { font-size: 17px; font-weight: 500; line-height: 1.35; }
+.driver-contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  line-height: 1.35;
+}
+.driver-contact-name { font-size: 16px; font-weight: 500; white-space: nowrap; }
+.driver-contact-phone { font-size: 15px; color: var(--driver-muted); white-space: nowrap; }
+
+.driver-chip {
+  flex: none;
+  height: 36px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--driver-control);
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: var(--driver-ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.driver-chip:hover { background: var(--driver-hover); color: var(--driver-ink); }
+.driver-chip-primary { border-color: var(--driver-blue); color: var(--driver-blue-ink); }
+.driver-chip-primary:hover { background: var(--driver-blue-bg); color: var(--driver-blue-ink); }
+.driver-chip.is-disabled { opacity: 0.35; pointer-events: none; }
+
+.driver-note {
+  margin-top: 8px;
+  padding: 4px 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.driver-note .driver-info-icon { margin-top: 1px; }
+/* Nhan xam, noi dung dam: mat doc thang vao noi dung, nhan chi de biet day la gi */
+.driver-note-label { color: var(--driver-muted); }
+/* Giao that bai: chi to do bieu tuong, chu van mau thuong cho de doc */
+.driver-note-danger .driver-info-icon { color: var(--driver-red); }
+
+/* Khoi hang + tien: thut vao 30px = bieu tuong 20px + khe 10px cua cac dong phia tren, de
+   cot chu thang hang tu dia chi xuong toi so tien */
+.driver-order {
+  margin-top: 12px;
+  padding: 10px 0 0 30px;
+  border-top: 1px solid var(--driver-line-soft);
+}
+.driver-order-group + .driver-order-group {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--driver-line-soft);
+}
+.driver-order-label { margin-bottom: 2px; font-size: 14px; color: var(--driver-muted); }
+.driver-order-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 16px;
+  line-height: 1.6;
+}
+.driver-order-key { color: var(--driver-muted); }
+.driver-order-muted { color: var(--driver-muted); }
+.driver-order-qty { flex: none; }
+.driver-pay-amount { font-size: 18px; font-weight: 700; }
+/* 0d (chuyen khoan truoc, cong no) khong in dam: khong co tien nao phai cam ve */
+.driver-pay-amount.is-zero { font-size: 16px; font-weight: 400; }
+
+/* ---------- Status tags ---------- */
+
+.driver-tag {
+  flex: none;
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+/* "Cho giao" stays plain text: a stop that is not up yet should not catch the eye */
+.driver-tag-plain { padding: 0; font-weight: 400; color: var(--driver-muted); }
+.driver-tag-info { background: var(--driver-blue-bg); color: var(--driver-blue-ink); }
+.driver-tag-done { background: var(--driver-teal-bg); color: var(--driver-teal); }
+.driver-tag-danger { background: var(--driver-red-bg); color: var(--driver-red); }
+.driver-tag-neutral { background: var(--driver-grey-bg); color: var(--driver-ink); }
+/* Hoan = canh bao (docs/05). Cung cap mau voi .driver-notice-warning: chu vang sam hon
+   --warning de du tuong phan 4.5:1 tren nen vang nhat */
+.driver-tag-warning { background: var(--warning-bg); color: #7A4F0F; }
+.driver-tag-success { background: var(--driver-green-bg); color: var(--driver-green); }
+
+/* ---------- Bottom action bar ---------- */
+
+.driver-actionbar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1020;
+  flex: none;
+  padding: 10px 16px calc(14px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--driver-line);
+  background: #FFFFFF;
+}
+.driver-action-grid {
+  margin-top: 8px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 
-/* The incident button sits last on the screen with a red outline, so it is always the
-   thing under the driver thumb when something goes wrong on the road (CN-06-01). */
-.incident-block {
-  border-top: 1px solid var(--border);
-  padding-top: 14px;
+.driver-btn {
+  display: block;
+  width: 100%;
+  height: 48px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: var(--driver-ink);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
 }
+.driver-btn:focus-visible { outline: 3px solid var(--driver-focus); outline-offset: 2px; }
+.driver-btn:disabled { opacity: 0.35; pointer-events: none; }
+.driver-btn-main { height: 56px; font-size: 19px; font-weight: 700; }
+.driver-btn-primary { background: var(--driver-blue); border-color: var(--driver-blue); color: #FFFFFF; }
+.driver-btn-primary:hover { background: var(--blue-700); border-color: var(--blue-700); }
+.driver-btn-danger { background: var(--driver-red); border-color: var(--driver-red); color: #FFFFFF; }
+.driver-btn-danger:hover { background: var(--driver-red-dark); border-color: var(--driver-red-dark); }
+.driver-btn-outline { border-color: var(--driver-control); }
+.driver-btn-outline:hover { background: var(--driver-hover); }
+.driver-btn-outline-danger { border-color: var(--driver-red); color: var(--driver-red); }
+.driver-btn-outline-danger:hover { background: var(--driver-red-bg); }
+
+/* ---------- Bottom sheets: fail, postpone, incident ---------- */
+
+body.driver-sheet-open { overflow: hidden; }
+.driver-sheet-layer { position: fixed; inset: 0; z-index: 1055; }
+.driver-sheet-backdrop { position: absolute; inset: 0; background: rgba(11, 24, 38, 0.55); }
+.driver-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-width: 560px;
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  margin: 0 auto;
+  overflow-y: auto;
+  padding: 18px 16px calc(22px + env(safe-area-inset-bottom));
+  border-radius: 12px 12px 0 0;
+  background: #FFFFFF;
+  color: var(--driver-ink);
+  font-size: 18px;
+  line-height: 1.35;
+  outline: none;
+}
+.driver-sheet-title { margin: 0; font-size: 22px; font-weight: 700; }
+.driver-sheet-sub { margin-top: 2px; font-size: 15px; color: var(--driver-muted); }
+
+.driver-field-label {
+  display: block;
+  margin: 14px 0 6px;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--driver-ink);
+}
+.driver-required { color: var(--driver-red); }
+.driver-input {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--driver-control);
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: var(--driver-ink);
+  font: inherit;
+  font-size: 18px;
+  resize: none;
+}
+input.driver-input { height: 52px; padding: 0 12px; }
+.driver-input:focus { outline: none; border-color: var(--driver-blue); box-shadow: 0 0 0 3px var(--driver-focus); }
+.driver-input.is-invalid { border-color: var(--driver-red); }
+.driver-minutes { display: flex; align-items: center; gap: 8px; font-size: 17px; }
+input.driver-input-minutes { width: 88px; height: 44px; text-align: center; font-size: 17px; }
+
+/* Bootstrap floats <legend>; keep the float so it sits above the options, not on the border */
+.driver-choice-group { min-width: 0; margin: 0; padding: 0; border: 0; }
+.driver-choice-group > legend.driver-field-label { margin-bottom: 0; line-height: 1.35; }
+.driver-choice-list { margin-top: 8px; }
+.driver-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  margin: 0;
+  cursor: pointer;
+}
+.driver-choice-list .driver-choice + .driver-choice { border-top: 1px solid var(--driver-line-soft); }
+.driver-choice input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--driver-blue);
+}
+.driver-choice-compact { gap: 10px; min-height: 48px; }
+.driver-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 10px;
+}
+.driver-sheet-divider {
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--driver-line-soft);
+}
+.driver-sheet-divider > legend.driver-field-label { margin-top: 0; }
+.driver-sheet-note {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--driver-line-soft);
+  font-size: 16px;
+}
+.driver-choice-error { margin-top: 4px; font-size: 15px; color: var(--driver-red); }
+
+.driver-sheet-buttons {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 10px;
+}
+.driver-sheet-buttons .driver-btn { height: 52px; font-size: 18px; white-space: normal; }
+.driver-sheet-buttons .driver-btn-primary,
+.driver-sheet-buttons .driver-btn-danger { font-weight: 700; }
+
+/* ---------- History (CN-05-11) ---------- */
+
+.history-list-view,
+.history-detail { flex: 1 0 auto; display: flex; flex-direction: column; }
+.history-detail .driver-content { flex: 1 0 auto; }
+.history-list-view .driver-empty { padding: 24px 16px; }
+
+.driver-searchbar { padding: 12px 16px; border-bottom: 1px solid var(--driver-line-soft); }
+.driver-search {
+  height: 44px;
+  margin: 0;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--driver-control);
+  border-radius: 8px;
+  color: var(--driver-muted);
+}
+.driver-search:focus-within { border-color: var(--driver-blue); box-shadow: 0 0 0 3px var(--driver-focus); }
+.driver-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--driver-ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+.history-entry {
+  display: block;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--driver-line-soft);
+  color: var(--driver-ink);
+  text-decoration: none;
+}
+.history-entry:hover { background: var(--driver-hover); color: var(--driver-ink); }
+.history-entry-head { display: flex; align-items: center; gap: 8px; }
+.history-entry-date { flex: 1; font-size: 18px; font-weight: 700; }
+.history-entry-arrow { flex: none; color: var(--driver-control); }
+.history-entry-stops { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.history-entry-stop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 16px;
+}
+.history-entry-customer { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.history-entry-result { flex: none; font-size: 15px; color: var(--driver-muted); }
+/* Failed and postponed stand out: those are what a customer calls back about */
+.history-entry-result.is-postponed { font-weight: 700; color: var(--driver-ink); }
+.history-entry-result.is-failed { font-weight: 700; color: var(--driver-red); }
+.history-entry-more { font-size: 15px; color: var(--driver-faint); }
 
 /* On a phone the top bar has to stack, otherwise the logout button falls off the edge */
 @media (max-width: 575px) {

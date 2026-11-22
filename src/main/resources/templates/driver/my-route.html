@@ -1,373 +1,320 @@
 <!DOCTYPE html>
 <!--
-    SCR-12 — Man hinh tai xe tren dien thoai (CN-05-01 -> CN-05-05).
+    SCR-12 — Man hinh tai xe tren dien thoai (CN-05-01 -> CN-05-10, CN-06-01, CN-06-02).
 
     NGUYEN TAC: tai xe dang ngoi tren xe, khong co thoi gian doc ca danh sach.
-    Luon chi lam noi bat DUNG MOT diem dang xu ly; diem da xong mo di, diem chua toi
-    hien rut gon. Chieu rong toi thieu ho tro la 360px.
+      - Chi DUNG MOT diem dang xu ly duoc mo san; diem chua toi luot chu xam, bam vao moi mo.
+      - Moi nut hanh dong nam o thanh duoi cung, ngay duoi ngon cai, va luon ap vao diem
+        dang xu ly — tai xe khong phai cuon tim nut cua dung diem.
+      - Giao that bai / Hoan / Bao su co mo bang mot tam truot tu duoi len, khong chuyen trang:
+        bam Huy la ve dung cho cu.
+    Chieu rong toi thieu ho tro la 360px.
 -->
 <html lang="vi"
       xmlns:th="http://www.thymeleaf.org"
-      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       th:replace="~{layout :: main('Tuyến của tôi', ~{::content})}">
 <body>
 
-<div th:fragment="content" class="driver-screen">
+<!--
+    focusStop = diem duoc mo san va lam noi bat trong danh sach. Binh thuong la currentStop, nhung
+    currentStop rong khi tuyen dung vi su co (chi tinh cho IN_PROGRESS), nen luc INCIDENT tu lay
+    diem chua xong dau tien de man hinh van y nhu luc dang chay. ^[...] = phan tu DAU TIEN thoa.
+-->
+<div th:fragment="content" class="driver-app"
+     th:with="canUpdateStop=${route != null and route.status.name() == 'IN_PROGRESS' and currentStop != null},
+              focusStop=${currentStop != null ? currentStop
+                          : (route != null and route.status.name() == 'INCIDENT'
+                             ? route.stops.^[status.name() == 'PENDING' or status.name() == 'DELIVERING'] : null)}">
 
-    <div class="toolbar">
-        <div class="section-label mb-0">Tuyến hôm nay</div>
-        <!-- CN-05-11 — man hinh lich su, tai xe mo luc ranh chu khong phai luc dang chay -->
-        <a class="btn btn-sm btn-outline-secondary push-right" th:href="@{/driver/history}">
-            Lịch sử tuyến</a>
-    </div>
-
-    <!-- Tai khoan vai tro DRIVER nhung chua duoc gan vao ho so tai xe nao -->
-    <div th:if="${driverProfileMissing}" class="panel panel-warning">
-        Tài khoản của bạn chưa được gắn với hồ sơ tài xế nào. Báo cho điều phối viên để được
-        cập nhật danh mục tài xế.
-    </div>
-
-    <div th:if="${route == null and !driverProfileMissing}" class="panel">
-        <div class="section-label mb-1">Hôm nay bạn chưa có tuyến</div>
-        <div class="text-sub small">
-            Điều phối viên chưa chốt kế hoạch giao hàng cho hôm nay, hoặc hôm nay bạn không
-            được xếp tuyến. Tải lại trang sau ít phút.
+    <!-- ============ Thanh tieu de: bien so xe, de tai xe chac minh cam dung tuyen ============ -->
+    <header class="driver-topbar">
+        <div class="driver-topbar-title">
+            <span class="driver-logo" aria-hidden="true">MP</span>
+            <span th:text="${route != null} ? ${route.vehicle.licensePlate} : 'Tuyến hôm nay'">29C-345.67</span>
         </div>
-    </div>
+        <div th:replace="~{fragments/driver :: menu('/driver/history', 'Lịch sử tuyến')}"></div>
+    </header>
 
-    <div th:if="${route != null}">
-
-        <!-- ============ CN-05-01 Tuyen hom nay ============ -->
-        <div class="driver-header">
-            <div class="driver-route-code">
-                <span th:text="${route.code} + ' — ' + ${route.vehicle.licensePlate}">TT26082601 — 29H-123.45</span>
-                <span class="status-tag"
-                      th:classappend="${route.status.name() == 'IN_PROGRESS'} ? 'status-tag-info'
-                                      : (${route.status.name() == 'COMPLETED'} ? 'status-tag-success' : 'status-tag-muted')"
-                      th:text="${route.status.displayName}">Đã chốt</span>
-            </div>
-            <div class="text-sub small"
-                 th:text="${#temporals.format(route.deliveryDate, 'dd/MM/yyyy')}
-                          + ' · ' + ${route.driver.fullName}">26/08/2026 · Nguyễn Văn Hùng</div>
-        </div>
-
-        <!-- Chay xong roi thi khoi tong ket o duoi thay cho khoi tien do nay -->
-        <div class="driver-progress" th:unless="${route.status.name() == 'COMPLETED'}">
-            <div>
-                <div class="metric-label">Tiến độ</div>
-                <div class="metric-value"
-                     th:text="${finishedStopCount} + ' / ' + ${route.stops.size()} + ' điểm'">1 / 3 điểm</div>
-            </div>
-            <div>
-                <div class="metric-label">Còn lại</div>
+    <!-- ============ CN-05-01 Ngay, tien do, tong quang duong ============ -->
+    <div th:if="${route != null}" class="driver-subbar"
+         th:with="isCompleted=${route.status.name() == 'COMPLETED'}"
+         th:classappend="${isCompleted} ? 'driver-subbar-done'">
+        <span class="driver-subbar-line">
+            <b th:text="'Ngày ' + ${#temporals.format(route.deliveryDate, 'dd/MM/yyyy')}">Ngày 11/11/2026</b>
+            <!-- Tuyen da xong thi so diem chuyen xuong khoi tong ket cuoi trang ("3/5 diem") -->
+            <th:block th:unless="${isCompleted}">
+                <span class="driver-dot" aria-hidden="true">•</span>
+                <span th:text="${finishedStopCount} + '/' + ${route.stops.size()} + ' điểm'">0/2 điểm</span>
+            </th:block>
+            <th:block th:if="${route.totalDistance != null}">
+                <span class="driver-dot" aria-hidden="true">•</span>
                 <!-- Quang duong luu bang MET, chia 1000 khi hien (quy uoc docs/05) -->
-                <div class="metric-value"
-                     th:text="${#numbers.formatDecimal(remainingMeters / 1000, 1, 'POINT', 1, 'COMMA')} + ' km'">24,3 km</div>
+                <span th:text="'Tổng ' + ${#numbers.formatDecimal(route.totalDistance / 1000, 1, 'POINT', 1, 'COMMA')} + ' km'">Tổng 16,0 km</span>
+            </th:block>
+        </span>
+        <span th:if="${isCompleted}" class="driver-tag driver-tag-done"
+              th:text="${route.completedAt != null} ? 'Đã xong ' + ${#temporals.format(route.completedAt, 'HH:mm')} : 'Đã xong'">Đã xong 16:20</span>
+    </div>
+
+    <div class="driver-content">
+
+        <!-- Tai khoan vai tro DRIVER nhung chua duoc gan vao ho so tai xe nao -->
+        <div th:if="${driverProfileMissing}" class="driver-notice driver-notice-warning">
+            Tài khoản của bạn chưa được gắn với hồ sơ tài xế nào. Báo cho điều phối viên để được
+            cập nhật danh mục tài xế.
+        </div>
+
+        <div th:if="${route == null and !driverProfileMissing}" class="driver-empty">
+            <div class="driver-empty-title">Hôm nay bạn chưa có tuyến</div>
+            <div>Điều phối viên chưa chốt kế hoạch giao hàng cho hôm nay, hoặc hôm nay bạn không
+                được xếp tuyến. Tải lại trang sau ít phút.</div>
+        </div>
+
+        <th:block th:if="${route != null}">
+
+            <!-- Xe hong o tuyen hom truoc van giu tuyen da chot hom nay; may chu se chan nhan hang -->
+            <div th:if="${route.status.name() == 'CONFIRMED' and route.vehicle.status.name() == 'MAINTENANCE'}"
+                 class="driver-notice driver-notice-warning"
+                 th:text="'Xe ' + ${route.vehicle.licensePlate} + ' đang bảo trì nên chưa nhận hàng được. Vui lòng liên hệ điều phối viên.'">
+                Xe 29H-123.45 đang bảo trì nên chưa nhận hàng được. Vui lòng liên hệ điều phối viên.
             </div>
-        </div>
 
-        <!--
-            ============ CN-05-02 Xac nhan nhan hang ============
-            BR05-03: chua bam nut nay thi khong cap nhat duoc diem giao nao. Cai chot do phan
-            biet "tuyen da len ke hoach" voi "xe da roi kho", va departed_at chinh la moc de
-            doi chieu voi ETA khi do do chinh xac cua mo hinh o chuong 4.
-        -->
-        <!-- Xe hong o tuyen hom truoc van giu tuyen da chot hom nay; may chu se chan nhan hang -->
-        <div th:if="${route.status.name() == 'CONFIRMED' and route.vehicle.status.name() == 'MAINTENANCE'}"
-             class="panel panel-warning mb-3"
-             th:text="'Xe ' + ${route.vehicle.licensePlate} + ' đang bảo trì nên chưa nhận hàng được. Vui lòng liên hệ điều phối viên.'">
-            Xe 29H-123.45 đang bảo trì nên chưa nhận hàng được. Vui lòng liên hệ điều phối viên.
-        </div>
+            <!-- Sau su co "Khong the tiep tuc" tuyen dung o INCIDENT va moi nut bi an: phai noi ro vi sao -->
+            <div th:if="${route.status.name() == 'INCIDENT'}" class="driver-notice driver-notice-danger">
+                Tuyến đang dừng vì sự cố. Bạn chờ điều phối viên gọi hướng dẫn, đừng tự đi tiếp.
+            </div>
 
-        <form th:if="${route.status.name() == 'CONFIRMED'}"
-              th:action="@{/driver/my-route/pickup}" method="post" class="mb-3">
-            <button type="submit" class="btn btn-primary w-100 btn-lg">Xác nhận đã nhận hàng</button>
-        </form>
+            <!-- ============ CN-05-03, CN-05-04 Danh sach diem giao theo thu tu ============ -->
+            <div class="driver-stop-list">
+                <section th:each="stop : ${route.stops}" class="driver-stop"
+                         th:with="isCurrent=${focusStop != null and stop.id == focusStop.id},
+                                  isDone=${stop.status.name() != 'PENDING' and stop.status.name() != 'DELIVERING'}"
+                         th:classappend="${focusStop != null and !isCurrent and !isDone} ? 'is-upcoming'">
 
-        <div th:if="${route.departedAt != null}" class="text-sub small mb-3"
-             th:text="'Xuất phát lúc ' + ${#temporals.format(route.departedAt, 'HH:mm')}">Xuất phát lúc 08:05</div>
+                    <button type="button" class="driver-stop-head"
+                            th:attr="aria-expanded=${isCurrent}, aria-controls='stop-body-' + ${stop.id}">
+                        <span class="driver-stop-heading">
+                            <span class="driver-stop-name"
+                                  th:text="${stop.sequence} + '. ' + ${stop.order.customer.name}">1. Tạp hóa Mai Lan</span>
+                            <span th:replace="~{fragments/driver :: stop-tag(${stop}, ${isCurrent})}"></span>
+                        </span>
+                        <!-- Da co ket qua thi hien gio den THAT, chua thi hien gio DU KIEN -->
+                        <span class="driver-stop-time"
+                              th:with="shownTime=${stop.actualArrival ?: stop.estimatedArrival}"
+                              th:text="${shownTime != null} ? ${#temporals.format(shownTime, 'HH:mm')} : ''">08:07</span>
+                        <svg class="driver-chevron" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+                    </button>
 
-        <!-- ============ CN-05-03 Danh sach diem giao theo thu tu ============ -->
-        <div th:each="stop : ${route.stops}"
-             th:with="isCurrent=${currentStop != null and stop.id == currentStop.id},
-                      isDone=${stop.status.name() != 'PENDING' and stop.status.name() != 'DELIVERING'}"
-             class="stop-card"
-             th:classappend="${isCurrent} ? 'is-current' : (${isDone} ? 'is-done' : '')">
+                    <div class="driver-stop-body" th:id="'stop-body-' + ${stop.id}" th:hidden="${!isCurrent}">
+                        <div th:replace="~{fragments/driver :: stop-details(${stop}, false)}"></div>
+                    </div>
+                </section>
+            </div>
 
             <!--
-                Diem da xong bam vao tieu de de mo lai thong tin: tai xe hay can goi lai khach
-                vua giao, hoac bi khach hoi lai da giao nhung gi.
+                ============ CN-05-10 Tong ket cuoi tuyen ============
+                Dat SAU danh sach: tai xe luot het ket qua tung diem roi moi toi con so chot ngay.
+                Ba con so la ba viec tai xe con phai lam khi ve kho: bao so diem giao duoc, tra
+                hang khong giao duoc lai kho, nop tien.
+                  - Hang mang ve kho = so thung cua cac diem that bai va hoan: hang do van tren xe.
+                  - Tien cong tu SO THUC THU o tung diem dung chu khong phai so phai thu tren don —
+                    cuoi ngay doi soat quy thi phai lay so that. Chi tien mat moi qua tay tai xe:
+                    don chuyen khoan truoc va cong no thu 0d tai cua hang.
             -->
-            <div class="stop-card-title"
-                 th:classappend="${isDone} ? 'stop-toggle'"
-                 th:attr="data-bs-toggle=${isDone} ? 'collapse' : null,
-                          data-bs-target=${isDone} ? '#done-' + ${stop.id} : null,
-                          role=${isDone} ? 'button' : null">
-                <span th:text="${stop.sequence} + '. ' + ${stop.order.customer.name}">2. Siêu thị Hồng Hà</span>
-                <span class="status-tag"
-                      th:classappend="${stop.status.name() == 'DELIVERED'} ? 'status-tag-success'
-                                      : (${stop.status.name() == 'FAILED'} ? 'status-tag-danger'
-                                      : (${stop.status.name() == 'POSTPONED'} ? 'status-tag-warning' : 'status-tag-muted'))"
-                      th:text="${stop.status.displayName}">Chờ giao</span>
-                <span th:if="${isDone}" class="push-right text-sub small fw-normal">Xem lại</span>
-            </div>
-
-            <!-- Diem chua toi luot: hien RUT GON, chi so thung va gio du kien -->
-            <div th:unless="${isCurrent}" class="small text-sub">
-                <span th:text="${#aggregates.sum(stop.order.items.![boxCount])} + ' thùng'">45 thùng</span>
-                <span th:if="${stop.actualArrival != null}"
-                      th:text="' · ' + ${#temporals.format(stop.actualArrival, 'HH:mm')}"> · 08:32</span>
-                <span th:if="${stop.actualArrival == null and stop.estimatedArrival != null}"
-                      th:text="' · dự kiến ' + ${#temporals.format(stop.estimatedArrival, 'HH:mm')}"> · dự kiến 09:20</span>
-            </div>
-
-            <!-- Thong tin xem lai cua diem da xong: chi doc, khong con nut cap nhat ket qua -->
-            <div th:if="${isDone}" class="collapse" th:id="'done-' + ${stop.id}">
-                <div class="stop-address" th:text="${stop.order.deliveryAddress}">Số 8 Thái Hà, Đống Đa</div>
-                <div class="small">
-                    <span th:text="${stop.order.customer.contactPerson} ?: ${stop.order.customer.name}">Trần Thị Bình</span>
-                    <span th:text="' · ' + ${stop.order.customer.phone}"> · 0912345678</span>
+            <div th:if="${route.status.name() == 'COMPLETED'}" class="driver-summary"
+                 th:with="returnedBoxes=${#aggregates.sum(route.stops.?[status.name() == 'FAILED' or status.name() == 'POSTPONED']
+                                                .![#aggregates.sum(order.items.![boxCount])])}">
+                <div class="driver-summary-row">
+                    <span>Giao thành công</span>
+                    <span th:text="${summary.deliveredCount()} + '/' + ${route.stops.size()} + ' điểm'">3/5 điểm</span>
                 </div>
-                <div class="small text-sub mt-1" th:text="${stop.order.code}">MP2608260001</div>
-
-                <div class="stop-items">
-                    <div th:each="item : ${stop.order.items}">
-                        <span th:text="${item.product.name}">Nước giặt 3.5L</span>
-                        <span class="push-right" th:text="'x ' + ${item.boxCount}">x 30</span>
-                    </div>
+                <div class="driver-summary-row">
+                    <span>Hàng mang về kho</span>
+                    <!-- Khong co diem nao that bai hay hoan thi tong rong tra ve null, hien 0 -->
+                    <span th:text="${returnedBoxes ?: 0} + ' thùng'">25 thùng</span>
                 </div>
-
-                <div th:if="${stop.status.name() == 'DELIVERED'}" class="stop-amount">
-                    Đã thu:
-                    <strong th:if="${stop.order.amountToCollect.signum() > 0}"
-                            th:text="${#numbers.formatInteger(stop.order.amountToCollect, 0, 'POINT')} + 'đ'">2.200.000đ</strong>
-                    <span th:if="${stop.order.amountToCollect.signum() == 0}"
-                          th:text="'0đ (' + ${stop.order.paymentMethod.displayName} + ')'">0đ (Công nợ)</span>
-                </div>
-                <div th:if="${stop.status.name() == 'FAILED' and stop.failureReason != null}" class="stop-note"
-                     th:text="'Lý do: ' + ${stop.failureReason.displayName}
-                              + (${stop.failureNote != null} ? ' — ' + ${stop.failureNote} : '')">Lý do: Khách không có mặt</div>
-                <div th:if="${stop.status.name() == 'POSTPONED' and stop.failureNote != null}" class="stop-note"
-                     th:text="'Ghi chú: ' + ${stop.failureNote}">Ghi chú: Khách hẹn chiều mai</div>
-
-                <a class="btn btn-outline-secondary w-100"
-                   th:href="'tel:' + ${stop.order.customer.phone}">Gọi khách</a>
-            </div>
-
-            <!-- ============ CN-05-04 Chi tiet diem dang xu ly ============ -->
-            <div th:if="${currentStop != null and stop.id == currentStop.id}">
-
-                <div class="stop-address" th:text="${stop.order.deliveryAddress}">Số 8 Thái Hà, Đống Đa</div>
-
-                <div class="small">
-                    <span th:text="${stop.order.customer.contactPerson} ?: ${stop.order.customer.name}">Trần Thị Bình</span>
-                    <span th:text="' · ' + ${stop.order.customer.phone}"> · 0912345678</span>
-                </div>
-
-                <div class="small text-sub mt-1">
-                    <span th:text="${stop.order.code}">MP2608260001</span>
-                    <span th:text="' · ' + ${#aggregates.sum(stop.order.items.![boxCount])} + ' thùng'"> · 45 thùng</span>
-                    <span th:if="${stop.estimatedArrival != null}"
-                          th:text="' · dự kiến ' + ${#temporals.format(stop.estimatedArrival, 'HH:mm')}"> · dự kiến 09:20</span>
-                </div>
-
-                <!-- Danh sach hang phai do xuong, de tai xe dem thung ngay tren xe -->
-                <div class="stop-items">
-                    <div th:each="item : ${stop.order.items}">
-                        <span th:text="${item.product.name}">Nước giặt 3.5L</span>
-                        <span class="push-right" th:text="'x ' + ${item.boxCount}">x 30</span>
-                    </div>
-                </div>
-
-                <!-- Ghi chu giao hang cua khach, vi du "chi nhan buoi sang truoc 11h" -->
-                <div th:if="${stop.order.customer.deliveryNote != null}" class="stop-note"
-                     th:text="${stop.order.customer.deliveryNote}">Chỉ nhận buổi sáng trước 11h</div>
-                <div th:if="${stop.order.note != null}" class="stop-note"
-                     th:text="${stop.order.note}">Gọi trước khi đến</div>
-
-                <!--
-                    SO TIEN PHAI THU IN DAM khi lon hon 0 (docs/05). Day la con so tai xe de
-                    quen nhat va cung la con so gay tranh cai voi khach nhieu nhat.
-                -->
-                <div class="stop-amount">
-                    Phải thu:
-                    <strong th:if="${stop.order.amountToCollect.signum() > 0}"
-                            th:text="${#numbers.formatInteger(stop.order.amountToCollect, 0, 'POINT')} + 'đ'">2.200.000đ</strong>
-                    <span th:if="${stop.order.amountToCollect.signum() == 0}"
-                          th:text="'0đ (' + ${stop.order.paymentMethod.displayName} + ')'">0đ (Công nợ)</span>
-                </div>
-
-                <!--
-                    ============ CN-05-05 Goi va chi duong ============
-                    tel: mo thang ung dung goi cua dien thoai.
-                    Chi duong mo Google Maps bang TOA DO chu khong bang dia chi: dia chi
-                    o Ha Noi tra ve khong dung so nha (xem docs/09), con toa do thi luon dung
-                    dung cho da ghim tren ban do luc tao don.
-                -->
-                <div class="stop-actions">
-                    <a class="btn btn-outline-secondary w-100"
-                       th:href="'tel:' + ${stop.order.customer.phone}">Gọi khách</a>
-                    <a class="btn btn-outline-secondary w-100" target="_blank" rel="noopener"
-                       th:href="'https://www.google.com/maps/dir/?api=1&amp;destination='
-                                + ${stop.order.latitude} + ',' + ${stop.order.longitude}">Chỉ đường</a>
-                </div>
-
-                <!--
-                    ============ CN-05-06, CN-05-07 Da giao ============
-                    Hai o toa do an: JavaScript dien vao truoc khi gui neu trinh duyet cho phep
-                    lay vi tri (BR05-08). Khong lay duoc thi van gui duoc, chi la thieu toa do —
-                    tai xe dang dung truoc cua hang, khong the vi thieu GPS ma chan bao ket qua.
-                -->
-                <form th:action="@{/driver/my-route/stops/{id}/delivered(id=${stop.id})}"
-                      method="post" class="stop-form needs-position">
-                    <input type="hidden" name="latitude" class="position-latitude">
-                    <input type="hidden" name="longitude" class="position-longitude">
-
-                    <!-- Bam nut nay la da thu du so "Phai thu" o tren, khong go lai so tien (docs/09 A11) -->
-                    <button type="submit" class="btn btn-primary w-100 btn-lg mt-2">Đã giao xong</button>
-                </form>
-
-                <!-- ============ CN-05-08 Giao that bai · CN-05-09 Hoan ============ -->
-                <div class="stop-actions mt-2">
-                    <button type="button" class="btn btn-outline-danger w-100"
-                            data-bs-toggle="collapse" th:attr="data-bs-target='#failed-' + ${stop.id}">
-                        Giao thất bại</button>
-                    <button type="button" class="btn btn-outline-secondary w-100"
-                            data-bs-toggle="collapse" th:attr="data-bs-target='#postpone-' + ${stop.id}">
-                        Hoãn sang ngày khác</button>
-                </div>
-
-                <div class="collapse" th:id="'failed-' + ${stop.id}">
-                    <form th:action="@{/driver/my-route/stops/{id}/failed(id=${stop.id})}"
-                          method="post" class="stop-form mt-2 needs-position">
-                        <input type="hidden" name="latitude" class="position-latitude">
-                        <input type="hidden" name="longitude" class="position-longitude">
-
-                        <label class="form-label mb-1 small">Lý do giao thất bại</label>
-                        <select name="failureReason" class="form-select failure-reason" required>
-                            <option value="" selected disabled>— Chọn lý do —</option>
-                            <option th:each="reason : ${failureReasons}"
-                                    th:value="${reason}"
-                                    th:text="${reason.displayName}">Khách không có mặt</option>
-                        </select>
-
-                        <!-- Chon "Khac" thi bat buoc mo ta, khong thi OTHER thanh thung rac (BR05-06) -->
-                        <div class="failure-note-box mt-2" hidden>
-                            <input type="text" name="failureNote" maxlength="500"
-                                   class="form-control failure-note" placeholder="Mô tả cụ thể">
-                        </div>
-
-                        <button type="submit" class="btn btn-outline-danger w-100 mt-2">
-                            Xác nhận giao thất bại</button>
-                    </form>
-                </div>
-
-                <div class="collapse" th:id="'postpone-' + ${stop.id}">
-                    <form th:action="@{/driver/my-route/stops/{id}/postpone(id=${stop.id})}"
-                          method="post" class="stop-form mt-2 needs-position">
-                        <input type="hidden" name="latitude" class="position-latitude">
-                        <input type="hidden" name="longitude" class="position-longitude">
-
-                        <label class="form-label mb-1 small">Ngày giao mới</label>
-                        <input type="date" name="newDeliveryDate" class="form-control" required
-                               th:value="${tomorrow}" th:min="${today}">
-                        <input type="text" name="note" maxlength="500" class="form-control mt-2"
-                               placeholder="Ghi chú (không bắt buộc)">
-                        <button type="submit" class="btn btn-outline-secondary w-100 mt-2">
-                            Xác nhận hoãn</button>
-                    </form>
+                <div class="driver-summary-row driver-summary-total">
+                    <span>Tiền mặt đã thu</span>
+                    <b th:text="${#numbers.formatInteger(summary.collectedAmount(), 1, 'POINT')} + 'đ'">5.400.000đ</b>
                 </div>
             </div>
-        </div>
+        </th:block>
+    </div>
 
-        <div th:if="${route.status.name() == 'CONFIRMED'}" class="system-note mt-3">
-            Bấm <strong>Xác nhận đã nhận hàng</strong> ở trên thì mới bắt đầu cập nhật được
-            từng điểm giao.
-        </div>
+    <!--
+        ============ CN-05-02 Xac nhan nhan hang ============
+        BR05-03: chua bam nut nay thi khong cap nhat duoc diem giao nao. Cai chot do phan biet
+        "tuyen da len ke hoach" voi "xe da roi kho", va departed_at chinh la moc de doi chieu
+        voi ETA khi do do chinh xac cua mo hinh o chuong 4.
+    -->
+    <div th:if="${route != null and route.status.name() == 'CONFIRMED'}" class="driver-actionbar">
+        <form th:action="@{/driver/my-route/pickup}" method="post">
+            <button type="submit" class="driver-btn driver-btn-primary driver-btn-main">Xác nhận đã nhận hàng</button>
+        </form>
+    </div>
 
+    <!-- ============ Thanh hanh dong cua diem dang xu ly ============ -->
+    <div th:if="${canUpdateStop}" class="driver-actionbar">
         <!--
-            ============ CN-06-01, CN-06-02 Bao su co ============
-            Nut vien do, dat cuoi man hinh, chi hien khi tuyen DANG CHAY: truoc do xe con o kho
-            nen chua co gi tren duong de bao, sau do thi tuyen da xong.
+            CN-05-06, CN-05-07 — hai o toa do an: JavaScript dien vao truoc khi gui neu trinh duyet
+            cho lay vi tri (BR05-08). Khong lay duoc thi van gui duoc: tai xe dang dung truoc cua
+            hang, khong the vi thieu GPS ma chan bao ket qua.
+            Bam nut nay la da thu du so "Phai thu", khong go lai so tien (docs/09 A11).
         -->
-        <div th:if="${route.status.name() == 'IN_PROGRESS'}" class="incident-block mt-4">
-            <button type="button" class="btn btn-outline-danger w-100 btn-lg"
-                    data-bs-toggle="collapse" data-bs-target="#incident-form">
-                BÁO SỰ CỐ
-            </button>
-
-            <div class="collapse" id="incident-form">
-                <form th:action="@{/driver/my-route/incident}" method="post"
-                      class="stop-form mt-2 needs-position">
-                    <input type="hidden" name="latitude" class="position-latitude">
-                    <input type="hidden" name="longitude" class="position-longitude">
-
-                    <label class="form-label mb-1 small">Loại sự cố</label>
-                    <select name="incidentType" class="form-select incident-type" required>
-                        <option value="" selected disabled>— Chọn loại —</option>
-                        <option th:each="type : ${incidentTypes}"
-                                th:value="${type}" th:text="${type.displayName}">Tắc đường</option>
-                    </select>
-
-                    <!-- BR06-01 — chon "Khac" thi bat buoc mo ta -->
-                    <div class="incident-note-box mt-2" hidden>
-                        <input type="text" name="description" maxlength="500"
-                               class="form-control incident-note" placeholder="Mô tả cụ thể">
-                    </div>
-
-                    <label class="form-label mb-1 small mt-2">Mức độ</label>
-                    <select name="severity" class="form-select incident-severity" required>
-                        <option value="" selected disabled>— Chọn mức độ —</option>
-                        <option th:each="level : ${incidentSeverities}"
-                                th:value="${level}" th:text="${level.displayName}">Vẫn tiếp tục được</option>
-                    </select>
-
-                    <!--
-                        BR06-04 — chon "Van tiep tuc duoc" thi bat buoc nhap so phut cham tre.
-                        Con so nay he thong dung de cong thang vao ETA cac diem con lai.
-                    -->
-                    <div class="incident-delay-box mt-2" hidden>
-                        <label class="form-label mb-1 small">Chậm khoảng bao nhiêu phút?</label>
-                        <input type="number" name="delayMinutes" min="1" max="480"
-                               class="form-control incident-delay" placeholder="Ví dụ: 30">
-                    </div>
-
-                    <button type="submit" class="btn btn-danger w-100 mt-2">Gửi báo sự cố</button>
-                </form>
-            </div>
+        <form th:action="@{/driver/my-route/stops/{id}/delivered(id=${currentStop.id})}"
+              method="post" class="needs-position">
+            <input type="hidden" name="latitude" class="position-latitude">
+            <input type="hidden" name="longitude" class="position-longitude">
+            <button type="submit" class="driver-btn driver-btn-primary driver-btn-main">Đã giao xong</button>
+        </form>
+        <div class="driver-action-grid">
+            <button type="button" class="driver-btn driver-btn-outline" data-sheet-open="sheet-failed">Giao thất bại</button>
+            <button type="button" class="driver-btn driver-btn-outline" data-sheet-open="sheet-postpone">Hoãn</button>
+            <!--
+                CN-06-01 — bao su co chi co khi tuyen DANG CHAY: truoc do xe con o kho nen chua co
+                gi tren duong de bao, sau do thi tuyen da xong.
+            -->
+            <button type="button" class="driver-btn driver-btn-outline-danger" data-sheet-open="sheet-incident">Báo sự cố</button>
         </div>
+    </div>
 
-        <!--
-            ============ CN-05-10 Man hinh tong ket ============
-            Hien khi moi diem da co ket qua. Tong tien cong tu SO THUC THU o tung diem dung
-            chu khong phai so phai thu tren don — cuoi ngay doi soat quy thi phai lay so that.
-        -->
-        <div th:if="${route.status.name() == 'COMPLETED'}" class="panel panel-info mt-3">
-            <div class="section-label mb-2">Đã xong tuyến hôm nay</div>
-            <div class="metric-row">
-                <div>
-                    <div class="metric-label">Giao thành công</div>
-                    <div class="metric-value" th:text="${summary.deliveredCount()}">3</div>
+    <!--
+        Tuyen dung vi su co: GIU thanh nut nhung khoa lai va lam mo, cung kieu man Lich su tuyen.
+        An han thi tai xe tuong ung dung bi loi mat nut; nut mo thi nhin la biet dang phai cho,
+        khop voi dong bao do o tren. Nut chi de nhin — may chu van chan cap nhat diem khi tuyen
+        khong o IN_PROGRESS (DeliveryService.requireCurrentStop).
+    -->
+    <div th:if="${route != null and route.status.name() == 'INCIDENT'}" class="driver-actionbar">
+        <button type="button" class="driver-btn driver-btn-primary driver-btn-main" disabled>Đã giao xong</button>
+        <div class="driver-action-grid">
+            <button type="button" class="driver-btn driver-btn-outline" disabled>Giao thất bại</button>
+            <button type="button" class="driver-btn driver-btn-outline" disabled>Hoãn</button>
+            <button type="button" class="driver-btn driver-btn-outline-danger" disabled>Báo sự cố</button>
+        </div>
+    </div>
+
+    <!-- ============ CN-05-08 Giao that bai ============ -->
+    <div th:if="${canUpdateStop}" class="driver-sheet-layer" id="sheet-failed" hidden>
+        <div class="driver-sheet-backdrop" data-sheet-close></div>
+        <div class="driver-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-failed-title" tabindex="-1">
+            <form th:action="@{/driver/my-route/stops/{id}/failed(id=${currentStop.id})}"
+                  method="post" class="needs-position">
+                <input type="hidden" name="latitude" class="position-latitude">
+                <input type="hidden" name="longitude" class="position-longitude">
+
+                <h2 class="driver-sheet-title" id="sheet-failed-title">Giao thất bại</h2>
+                <div class="driver-sheet-sub" th:text="${currentStop.order.customer.name}">Tạp hóa Mai Lan</div>
+
+                <!-- Chon tu danh sach co san, tai xe khong duoc go ly do tu do (BR05-06) -->
+                <fieldset class="driver-choice-group driver-choice-list"
+                          data-choice-message="Vui lòng chọn lý do giao thất bại">
+                    <legend class="visually-hidden">Lý do giao thất bại</legend>
+                    <label th:each="reason : ${failureReasons}" class="driver-choice">
+                        <input type="radio" name="failureReason" class="failure-reason" th:value="${reason}">
+                        <span th:text="${reason.name() == 'OTHER'} ? 'Lý do khác' : ${reason.displayName}">Khách không có mặt</span>
+                    </label>
+                </fieldset>
+
+                <!-- Chon "Khac" thi bat buoc mo ta, khong thi OTHER thanh thung rac (BR05-06) -->
+                <label for="failed-note" class="driver-field-label">Mô tả<span class="driver-required failure-note-mark" hidden> *</span></label>
+                <textarea id="failed-note" name="failureNote" rows="2" maxlength="500"
+                          class="driver-input failure-note" placeholder="Mô tả cụ thể"></textarea>
+
+                <div class="driver-sheet-buttons">
+                    <button type="button" class="driver-btn driver-btn-outline" data-sheet-close>Hủy</button>
+                    <button type="submit" class="driver-btn driver-btn-danger">Xác nhận giao thất bại</button>
                 </div>
-                <div>
-                    <div class="metric-label">Thất bại</div>
-                    <div class="metric-value" th:text="${summary.failedCount()}">0</div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============ CN-05-09 Hoan sang ngay khac ============ -->
+    <div th:if="${canUpdateStop}" class="driver-sheet-layer" id="sheet-postpone" hidden>
+        <div class="driver-sheet-backdrop" data-sheet-close></div>
+        <div class="driver-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-postpone-title" tabindex="-1">
+            <form th:action="@{/driver/my-route/stops/{id}/postpone(id=${currentStop.id})}"
+                  method="post" class="needs-position">
+                <input type="hidden" name="latitude" class="position-latitude">
+                <input type="hidden" name="longitude" class="position-longitude">
+
+                <h2 class="driver-sheet-title" id="sheet-postpone-title">Hoãn sang ngày khác</h2>
+                <div class="driver-sheet-sub" th:text="${currentStop.order.customer.name}">Tạp hóa Mai Lan</div>
+
+                <!-- BR05-07 — bat buoc chon ngay moi, o chon ngay khong cho chon qua khu -->
+                <label for="postpone-date" class="driver-field-label">Ngày giao mới<span class="driver-required"> *</span></label>
+                <input id="postpone-date" type="date" name="newDeliveryDate" class="driver-input" required
+                       th:value="${tomorrow}" th:min="${today}">
+
+                <label for="postpone-note" class="driver-field-label">Lý do<span class="driver-required"> *</span></label>
+                <textarea id="postpone-note" name="note" rows="2" maxlength="500" required
+                          class="driver-input" placeholder="Nhập lý do hoãn"></textarea>
+
+                <div class="driver-sheet-buttons">
+                    <button type="button" class="driver-btn driver-btn-outline" data-sheet-close>Hủy</button>
+                    <button type="submit" class="driver-btn driver-btn-primary">Xác nhận hoãn</button>
                 </div>
-                <div>
-                    <div class="metric-label">Hoãn</div>
-                    <div class="metric-value" th:text="${summary.postponedCount()}">0</div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============ CN-06-01, CN-06-02 Bao su co ============ -->
+    <div th:if="${canUpdateStop}" class="driver-sheet-layer" id="sheet-incident" hidden>
+        <div class="driver-sheet-backdrop" data-sheet-close></div>
+        <div class="driver-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-incident-title" tabindex="-1">
+            <form th:action="@{/driver/my-route/incident}" method="post" class="needs-position">
+                <input type="hidden" name="latitude" class="position-latitude">
+                <input type="hidden" name="longitude" class="position-longitude">
+
+                <h2 class="driver-sheet-title" id="sheet-incident-title">Báo sự cố</h2>
+
+                <fieldset class="driver-choice-group" data-choice-message="Vui lòng chọn loại sự cố">
+                    <legend class="driver-field-label">Loại sự cố<span class="driver-required"> *</span></legend>
+                    <div class="driver-choice-grid">
+                        <label th:each="type : ${incidentTypes}" class="driver-choice driver-choice-compact">
+                            <input type="radio" name="incidentType" class="incident-type" th:value="${type}">
+                            <span th:text="${type.displayName}">Tắc đường</span>
+                        </label>
+                    </div>
+                </fieldset>
+
+                <fieldset class="driver-choice-group driver-sheet-divider" data-choice-message="Vui lòng chọn mức độ">
+                    <legend class="driver-field-label">Mức độ<span class="driver-required"> *</span></legend>
+                    <label th:each="level : ${incidentSeverities}" class="driver-choice driver-choice-compact">
+                        <input type="radio" name="severity" class="incident-severity" th:value="${level}">
+                        <span th:text="${level.displayName}">Vẫn tiếp tục được</span>
+                    </label>
+                </fieldset>
+
+                <!--
+                    BR06-04 — "Van tiep tuc duoc" thi bat buoc nhap so phut cham tre. Con so nay he
+                    thong cong thang vao ETA cac diem con lai.
+                -->
+                <div class="incident-delay-box" hidden>
+                    <label for="incident-delay" class="driver-field-label">Chậm khoảng bao nhiêu phút<span class="driver-required"> *</span></label>
+                    <div class="driver-minutes">
+                        <input id="incident-delay" type="number" name="delayMinutes" min="1" max="480"
+                               inputmode="numeric" class="driver-input driver-input-minutes incident-delay">
+                        <span>phút</span>
+                    </div>
                 </div>
-            </div>
-            <div class="mt-2">
-                Tổng tiền đã thu:
-                <strong th:text="${#numbers.formatInteger(summary.collectedAmount(), 0, 'POINT')} + 'đ'">5.400.000đ</strong>
-            </div>
-            <div class="text-sub small mt-1"
-                 th:if="${route.completedAt != null}"
-                 th:text="'Hoàn thành lúc ' + ${#temporals.format(route.completedAt, 'HH:mm')}
-                          + ' · xe ' + ${route.vehicle.licensePlate} + ' đã về trạng thái Sẵn sàng'">
-                Hoàn thành lúc 16:20 · xe 29H-123.45 đã về trạng thái Sẵn sàng
-            </div>
+
+                <!-- BR06-14 — "Khong the tiep tuc" thi xe sang MAINTENANCE va dieu phoi chon phuong an -->
+                <div class="incident-stop-box driver-sheet-note" hidden>
+                    <b>Lưu ý:</b> xe sẽ chuyển sang Bảo trì và điều phối viên sẽ chọn phương án xử lý
+                    cho các điểm còn lại.
+                </div>
+
+                <!-- BR06-01 — loai "Khac" thi bat buoc mo ta -->
+                <label for="incident-note" class="driver-field-label">Mô tả<span class="driver-required incident-note-mark" hidden> *</span></label>
+                <textarea id="incident-note" name="description" rows="2" maxlength="500"
+                          class="driver-input incident-note" placeholder="Mô tả cụ thể"></textarea>
+
+                <div class="driver-sheet-buttons">
+                    <button type="button" class="driver-btn driver-btn-outline" data-sheet-close>Hủy</button>
+                    <button type="submit" class="driver-btn driver-btn-danger">Gửi báo sự cố</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
