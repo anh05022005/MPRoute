@@ -504,6 +504,66 @@ hoặc lệch vài chục mét, mỗi lần lệch là một cặp tọa độ m
 Không gửi lại email mỗi lần ETA đổi — một tuyến 15 điểm thì khách cuối nhận 14 thư. Khách xem
 giờ mới ở `/track`, email chỉ gửi lúc chốt kế hoạch và lúc có sự cố như trước.
 
+### B9. Áp dụng phương án sự cố làm ETA quay về giờ buổi sáng
+
+Tìm ra ngày 21/11/2026 khi rà phần ETA. Màn sự cố **xem trước** phương án thì tính ETA đúng: phương
+án A từ chỗ xe hỏng, lúc xe cứu hộ tới nơi; phương án B từ điểm tuyến nhận vừa giao xong, tính từ
+bây giờ. Nhưng bấm **áp dụng** thì code gọi `RoutingService.recalculate()`, hàm này tính **cả
+tuyến từ kho, từ giờ rời kho buổi sáng**. Ví dụ xe rời kho 08:00, hỏng lúc 09:10 sau khi giao 2
+điểm: xem trước báo điểm 3 khoảng 09:50, áp dụng xong lại ghi 09:20 — đúng giờ kế hoạch buổi sáng.
+Thư NTF-07 gửi ngay sau đó báo khách *"bị lùi giờ giao… giờ dự kiến mới: khoảng 09:20"*, tức không
+lùi chút nào, và là giờ xe cứu hộ còn chưa tới chỗ hỏng.
+
+Sửa: vẫn gọi `recalculate()` để tính lại quãng đường, rồi ghi đè ETA các điểm chưa giao bằng
+`IncidentSolutionService.assignRescueEtas` / `assignInsertionEtas`. Hai hàm này dùng **đúng mốc
+của bước xem trước** (giờ xe cứu hộ tới nơi tách thành một hàm `rescueArrivalAtIncident` dùng chung
+cho cả hai bước), nên giờ trong thư, giờ ở màn Theo dõi và giờ điều phối viên thấy lúc chọn là một.
+
+Lỗi đi kèm, sửa cùng lúc: `currentPositionIndexOf` tra chỉ số ma trận của **mọi** điểm đã giao
+trên tuyến ứng viên, nhưng ma trận chỉ nạp các điểm **chưa** giao. Tra ra `null`, ép sang `int`
+là `NullPointerException`, nên **màn sự cố báo lỗi 500 ngay khi có một tuyến khác đang chạy đã
+giao được một điểm**. Giờ ma trận nạp thêm điểm vừa giao xong của mỗi tuyến ứng viên, và chỉ tra
+đúng điểm đó.
+
+Phần thứ tự điểm của phương án B, lộ ra cùng lúc, đã sửa ở mục B10.
+
+### B10. Phương án B áp dụng sai thứ tự đã hiện cho điều phối viên
+
+Tìm ra ngày 21/11/2026 cùng lúc với B9. Có hai chỗ lệch, cùng làm con số trên màn sự cố không khớp
+với cái xe chạy thật.
+
+**1. Áp dụng nối các điểm vào cuối tuyến.** Bước xem trước chèn từng điểm vào **vị trí rẻ nhất**
+của tuyến nhận (Cheapest Insertion, BR06-07). Nhưng bấm áp dụng thì code chỉ đánh số tiếp sau điểm
+cuối, tức nối hết vào cuối tuyến. Thứ tự giao thật khác thứ tự đã hiện, nên km phát sinh và ETA sau
+khi áp dụng cũng khác con số điều phối viên dựa vào để chọn.
+
+Sửa: tách phần chèn thành một hàm `IncidentSolutionService.insertAll` mà **cả hai bước cùng gọi**.
+Bước áp dụng gọi lại hàm đó qua `plannedInsertionOrder` để lấy thứ tự, rồi đánh lại số thứ tự các
+điểm chưa giao của tuyến nhận theo đúng thứ tự đó. Đánh số qua hai lượt, lượt đầu đặt số âm tạm:
+cặp `(route_id, sequence)` đặt `UNIQUE` và MySQL kiểm sau **từng** câu `UPDATE`, nên đánh thẳng sang
+số mới thì giữa chừng sẽ có hai điểm cùng một số.
+
+**2. Chèn lên đầu tuyến tính như xe đang ở kho.** Tuyến đưa vào Cheapest Insertion chỉ gồm các điểm
+chưa giao, nên vị trí đầu tuyến có điểm trước là **kho**, trong khi xe đang đứng ở điểm vừa giao
+xong. Một điểm gần kho có thể được xếp lên đầu dù xe đang ở đầu kia thành phố. Đặc tả
+(`docs/03` mục 10, bước B5) đã ghi rõ chèn ở đầu thì lấy *vị trí hiện tại của xe*.
+
+Sửa: đặt điểm vừa giao xong lên đầu tuyến làm **mốc**, gọi Cheapest Insertion với
+`lastVisitedIndex = 0` để cấm chèn trước mốc. Cơ chế này `CheapestInsertion` đã có sẵn và đã có
+test (`cheapestInsertionPicksCorrectPosition`, trường hợp 2), chỉ là tầng service chưa dùng. Hàng
+của điểm mốc đã giao rồi nên không tính vào sức chứa còn lại.
+
+Nhờ cả hai chỗ, **km phát sinh đã hiện bằng đúng hiệu tổng quãng đường của tuyến nhận trước và
+sau khi áp dụng**: chặng kho → mốc nằm trong cả hai con số nên trừ nhau thì triệt tiêu.
+
+Đi kèm: sau khi xếp lại, chỉ điểm đầu tiên chưa giao là `DELIVERING`, còn lại `PENDING`. Trước đây
+điểm "đang giao" của tuyến hỏng mang nguyên trạng thái sang, nên tuyến nhận có hai điểm cùng
+"đang giao" và `/track` báo hai khách "xe đang tới" cùng lúc.
+
+Còn lệch, **chưa** sửa: `docs/03` mục 10 tính km phát sinh của phương án B **gồm cả đoạn xe nhận
+ghé điểm sự cố để sang hàng**. Code chưa tính đoạn này, tuyến nhận được xếp như thể hàng đã nằm sẵn
+trên xe. Vì vậy km của B đang thấp hơn thực tế, còn km của A thì đã gồm đoạn kho → điểm sự cố.
+
 ## C. Chi tiết kỹ thuật phát sinh khi code thật
 
 Những thứ đặc tả viết trên giấy không thể biết trước, chỉ lộ ra khi chạy.

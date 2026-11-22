@@ -509,6 +509,11 @@ B13. TRA VE (bestCost, bestPosition)
 
 **Bước B4 rất quan trọng:** xe đã đi qua các điểm trước rồi, không thể chèn vào quá khứ.
 
+Trong code (`IncidentSolutionService.insertAll`), tuyến đưa vào gồm **điểm xe vừa giao xong** làm
+mốc, rồi tới các điểm chưa giao; gọi với `lastVisitedIndex = 0` để cấm chèn trước mốc. Thiếu mốc
+thì vị trí đầu tuyến lấy kho làm điểm trước (bước B5 sai). Bước xem trước và bước áp dụng **cùng
+gọi hàm này**, nên thứ tự tài xế chạy thật đúng bằng thứ tự đã hiện (`docs/09` mục B10).
+
 **Sau mỗi lần chèn phải kiểm tra lại sức chứa.** Nếu tuyến ứng viên không đủ chỗ cho toàn bộ điểm còn lại thì loại tuyến đó khỏi danh sách phương án.
 
 **Chi tiết thực tế cần xử lý:** hàng của tuyến gặp sự cố đang nằm trên xe hỏng. Xe cứu phải ghé qua điểm sự cố để sang hàng. Vậy tổng km phát sinh của Phương án B gồm:

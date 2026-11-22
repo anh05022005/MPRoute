@@ -32,8 +32,11 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Tai xe bao su co tren duong (CN-06-01 -> CN-06-05, CN-06-13).
@@ -276,7 +279,7 @@ public class IncidentService {
 
         double extraDistance = switch (solutionType) {
             case A_RESCUE_VEHICLE -> applyRescueVehicle(incident, targetId, rescueDriverId, currentUserId);
-            case B_INSERT_OTHER_ROUTE -> applyInsertIntoRoute(brokenRoute, remainingStops, targetId, currentUserId);
+            case B_INSERT_OTHER_ROUTE -> applyInsertIntoRoute(incident, remainingStops, targetId, currentUserId);
             case C_POSTPONE -> applyPostpone(brokenRoute, remainingStops, currentUserId);
             case MANUAL -> throw new IllegalArgumentException(
                     "Xử lý thủ công chưa được hỗ trợ trong phiên bản này.");
@@ -364,8 +367,10 @@ public class IncidentService {
         rescue.setStatus(VehicleStatus.IN_USE);
         vehicleRepository.save(rescue);
 
-        // Tinh lai quang duong va ETA theo dung ham cua thuat toan
+        // Tinh lai quang duong theo dung ham cua thuat toan
         routingService.recalculate(List.of(route));
+        // recalculate tinh ETA nhu xe vua roi kho buoi sang — ghi de bang gio tinh tu cho xe hong
+        incidentSolutionService.assignRescueEtas(incident);
 
         // NTF-04 — ca nguoi nhan tuyen lan nguoi vua giao tuyen lai deu phai biet
         notifyDriver(rescueDriver, String.format(
@@ -399,9 +404,14 @@ public class IncidentService {
      *
      * CHUYEN DIEM DUNG SANG TUYEN KHAC chu khong tao diem moi: cot route_stops.order_id dat
      * UNIQUE toan bang (CBR-02), tao dong moi ma khong xoa dong cu la dam thang vao rang buoc do.
+     *
+     * Cac diem duoc xep DUNG VI TRI ma buoc xem truoc da chon (Cheapest Insertion), khong noi
+     * vao cuoi tuyen. Nho vay hieu tong quang duong truoc va sau o dong return cuoi ham ra
+     * dung so km phat sinh da hien cho dieu phoi vien.
      */
-    private double applyInsertIntoRoute(Route brokenRoute, List<RouteStop> remainingStops,
+    private double applyInsertIntoRoute(Incident incident, List<RouteStop> remainingStops,
                                         Long targetRouteId, Long userId) {
+        Route brokenRoute = incident.getRoute();
         if (targetRouteId == null) {
             throw new IllegalArgumentException("Chưa chọn tuyến nhận thêm điểm.");
         }
@@ -413,16 +423,59 @@ public class IncidentService {
                     "Tuyến %s không còn đang chạy nên không chèn thêm điểm được.", target.getCode()));
         }
 
-        double beforeDistance = target.getTotalDistance();
-        int nextSequence = target.getStops().size() + 1;
+        // Thu tu chen tinh TRUOC khi chuyen diem, luc tuyen hong con giu cac diem chua giao
+        List<Long> plannedOrder = incidentSolutionService.plannedInsertionOrder(incident, target);
 
+        double beforeDistance = target.getTotalDistance();
+
+        /*
+         * Buoc 1 — chuyen diem sang tuyen nhan, dat SO THU TU TAM la so am cho moi diem se doi cho.
+         *
+         * Cap (route_id, sequence) dat UNIQUE va MySQL kiem sau TUNG cau UPDATE. Danh thang sang
+         * so moi thi giua chung se co luc hai diem cung mot so (diem 4 len 5 trong khi diem 5 cu
+         * chua kip len 6) va flush loi. So that bat dau tu 1 nen so am khong trung so nao — giong
+         * doi cho hai bien thi phai qua mot bien tam.
+         */
+        Map<Long, RouteStop> stopByOrderId = new HashMap<>();
+        for (RouteStop stop : remainingStopsOf(target)) {
+            stopByOrderId.put(stop.getOrder().getId(), stop);
+        }
         for (RouteStop stop : remainingStops) {
             brokenRoute.getStops().remove(stop);
             stop.setRoute(target);
-            stop.setSequence(nextSequence++);
             target.getStops().add(stop);
+            stopByOrderId.put(stop.getOrder().getId(), stop);
+        }
+        int temporarySequence = -1;
+        for (RouteStop stop : stopByOrderId.values()) {
+            stop.setSequence(temporarySequence--);
         }
         routeRepository.save(brokenRoute);
+        routeRepository.save(target);
+        routeRepository.flush();
+
+        /*
+         * Buoc 2 — danh so that theo dung thu tu ham chen da tinh. Diem da giao giu nguyen so,
+         * cac diem chua giao noi tiep ngay sau. Sau buoc 1 chi diem da giao con mang so duong.
+         *
+         * Chi diem dau la DELIVERING (diem xe dang toi), con lai PENDING. Diem chen vao co the
+         * dung truoc diem xe dang toi, con diem "dang giao" cua tuyen hong thi mang nguyen trang
+         * thai sang — de nguyen thi tuyen nhan co hai diem cung "dang giao", /track bao hai khach
+         * "xe dang toi" cung luc.
+         */
+        int firstSequence = target.getStops().stream()
+                .mapToInt(RouteStop::getSequence)
+                .filter(sequence -> sequence > 0)
+                .max()
+                .orElse(0) + 1;
+        int nextSequence = firstSequence;
+        for (Long orderId : plannedOrder) {
+            RouteStop stop = stopByOrderId.get(orderId);
+            stop.setStatus(nextSequence == firstSequence ? StopStatus.DELIVERING : StopStatus.PENDING);
+            stop.setSequence(nextSequence++);
+        }
+        // recalculate va phan tinh ETA doc danh sach trong bo nho theo thu tu, khong nap lai tu DB
+        target.getStops().sort(Comparator.comparing(RouteStop::getSequence));
         routeRepository.save(target);
         routeRepository.flush();
 
@@ -430,6 +483,8 @@ public class IncidentService {
         closeBrokenRoute(brokenRoute, userId, "Cac diem con lai chuyen sang tuyen " + target.getCode());
 
         routingService.recalculate(List.of(target));
+        // Nhu phuong an A: ETA phai tinh tu cho xe nhan dang dung, khong tu kho buoi sang
+        incidentSolutionService.assignInsertionEtas(incident, target);
         return Math.max(target.getTotalDistance() - beforeDistance, 0);
     }
 

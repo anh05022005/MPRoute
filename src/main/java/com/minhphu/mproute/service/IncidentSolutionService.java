@@ -182,15 +182,8 @@ public class IncidentSolutionService {
         }
         extra += matrix[previous][DEPOT_INDEX];   // chang cuoi ve kho (CBR-01)
 
-        /*
-         * Gio xuat phat cua cac diem con lai = BAY GIO + thoi gian xe cuu ho chay tu kho toi
-         * diem su co. Sang hang xong xe moi bat dau chang dau tien, nen moc tinh ETA la luc no
-         * co mat tai diem su co chu khong phai luc no roi kho.
-         */
-        double toIncidentMinutes = (matrix[DEPOT_INDEX][INCIDENT_INDEX] / 1000.0) / context.speedKmh() * 60.0;
-        LocalDateTime arriveAtIncident = LocalDateTime.now().plusMinutes(Math.round(toIncidentMinutes));
-
-        List<StopEta> etas = estimateEtas(remainingStops, context, INCIDENT_INDEX, arriveAtIncident);
+        List<StopEta> etas = estimateEtas(remainingStops, context, INCIDENT_INDEX,
+                rescueArrivalAtIncident(context));
 
         return java.util.Optional.of(new SolutionOption(
                 SolutionType.A_RESCUE_VEHICLE,
@@ -201,6 +194,20 @@ public class IncidentSolutionService {
                 rescue.getId(),
                 null,
                 etas));
+    }
+
+    /*
+     * Gio xuat phat cua cac diem con lai = BAY GIO + thoi gian xe cuu ho chay tu kho toi
+     * diem su co. Sang hang xong xe moi bat dau chang dau tien, nen moc tinh ETA la luc no
+     * co mat tai diem su co chu khong phai luc no roi kho.
+     *
+     * Tach thanh ham rieng vi luc XEM TRUOC phuong an va luc AP DUNG phai ra cung mot gio:
+     * dieu phoi vien chon phuong an theo con so tren man hinh, thu gui khach phai mang dung so do.
+     */
+    private LocalDateTime rescueArrivalAtIncident(MatrixContext context) {
+        double toIncidentMinutes =
+                (context.matrix()[DEPOT_INDEX][INCIDENT_INDEX] / 1000.0) / context.speedKmh() * 60.0;
+        return LocalDateTime.now().plusMinutes(Math.round(toIncidentMinutes));
     }
 
     // ==================== CN-06-08 phuong an B ====================
@@ -218,31 +225,16 @@ public class IncidentSolutionService {
                                                        List<Route> candidateRoutes,
                                                        MatrixContext context) {
         List<SolutionOption> options = new ArrayList<>();
-        CheapestInsertion cheapestInsertion = new CheapestInsertion();
 
         for (Route candidate : candidateRoutes) {
-            List<RouteStop> candidateRemaining = remainingStopsOf(candidate);
-            if (candidateRemaining.isEmpty()) {
+            if (remainingStopsOf(candidate).isEmpty()) {
                 continue;   // tuyen do cung sap xong, chen vao khong con y nghia
             }
 
-            OptimizationRoute working = toOptimizationRoute(candidate, candidateRemaining, context);
-            double before = RouteDistanceCalculator.calculateTotalDistance(working, context.matrix());
-
-            boolean allInserted = true;
-            for (RouteStop stop : remainingStops) {
-                OptimizationPoint point = context.pointOfOrder(stop.getOrder().getId());
-                // lastVisitedIndex = -1: danh sach nay da bat dau tu diem ke tiep cua xe roi
-                if (!cheapestInsertion.insertCheapest(working, point, -1, context.matrix())) {
-                    allInserted = false;
-                    break;   // BR06-09: khong du suc chua thi loai ca phuong an
-                }
+            Insertion insertion = insertAll(candidate, remainingStops, context);
+            if (insertion == null) {
+                continue;   // BR06-09: khong du suc chua thi loai ca phuong an
             }
-            if (!allInserted) {
-                continue;
-            }
-
-            double after = RouteDistanceCalculator.calculateTotalDistance(working, context.matrix());
 
             /*
              * Moc tinh ETA cua tuyen ung vien la VI TRI HIEN TAI cua no, tuc diem no vua giao
@@ -250,7 +242,8 @@ public class IncidentSolutionService {
              * huong lac quan: xe da di duoc mot doan roi ma van tinh nhu vua roi kho.
              */
             int originIndex = currentPositionIndexOf(candidate, context);
-            List<StopEta> etas = estimateEtasOfRoute(working, context, originIndex, LocalDateTime.now());
+            List<StopEta> etas = estimateEtasOfPoints(insertion.remainingPoints(), context,
+                    originIndex, LocalDateTime.now());
 
             String driverName = (candidate.getDriver() == null) ? "chưa có tài xế"
                     : candidate.getDriver().getFullName();
@@ -258,7 +251,7 @@ public class IncidentSolutionService {
             options.add(new SolutionOption(
                     SolutionType.B_INSERT_OTHER_ROUTE,
                     "Chèn vào tuyến " + candidate.getCode() + " — " + candidate.getVehicle().getLicensePlate(),
-                    after - before,
+                    insertion.extraDistance(),
                     String.format("Tuyến %s của %s nhận thêm %d điểm, không cần huy động xe mới",
                             candidate.getCode(), driverName, remainingStops.size()),
                     null,
@@ -266,6 +259,99 @@ public class IncidentSolutionService {
                     etas));
         }
         return options;
+    }
+
+    /**
+     * Ket qua chen het cac diem cua tuyen hong vao mot tuyen ung vien.
+     *
+     * @param route                  tuyen sau khi chen; diem dau co the la diem moc (xem insertAll)
+     * @param firstRemainingPosition vi tri diem chua giao dau tien trong route, tuc bo qua diem moc
+     * @param extraDistance          so met tuyen dai them vi phai giao them cac diem nay
+     */
+    private record Insertion(OptimizationRoute route, int firstRemainingPosition, double extraDistance) {
+
+        List<OptimizationPoint> remainingPoints() {
+            List<OptimizationPoint> points = route.getPoints();
+            return points.subList(firstRemainingPosition, points.size());
+        }
+    }
+
+    /**
+     * Chen lan luot cac diem con lai vao tuyen ung vien bang Cheapest Insertion (BR06-07).
+     * Tra null khi khong chen duoc het (BR06-09).
+     *
+     * BUOC XEM TRUOC VA BUOC AP DUNG CUNG GOI HAM NAY. Hai lan chay, nhung cung mot ham tren
+     * cung du lieu nen ra cung mot thu tu — thu tu tai xe chay that la thu tu dieu phoi vien
+     * da thay luc chon.
+     */
+    private Insertion insertAll(Route candidate, List<RouteStop> stopsToInsert, MatrixContext context) {
+        Vehicle vehicle = candidate.getVehicle();
+        OptimizationRoute working = new OptimizationRoute(new OptimizationVehicle(
+                vehicle.getId(), vehicle.getLicensePlate(),
+                vehicle.getMaxWeight(), vehicle.getMaxVolume()));
+
+        /*
+         * Dat DIEM XE VUA GIAO XONG len dau tuyen lam moc, va cam chen truoc no
+         * (lastVisitedIndex = 0). Thieu moc thi chen len dau tuyen se tinh nhu xe dang dung o
+         * kho: diem gan kho duoc xep len truoc du xe dang o tan dau kia thanh pho, tai xe phai
+         * chay nguoc ve roi lai quay ra (docs/03 muc 10, buoc B5).
+         *
+         * Moc them thang vao danh sach chu khong qua addPoint: hang cua diem da giao khong con
+         * tren xe, cong vao thi suc chua con lai bi tinh thieu.
+         */
+        int lastVisitedIndex = -1;
+        RouteStop lastFinished = lastFinishedStopOf(candidate);
+        if (lastFinished != null) {
+            working.getPoints().add(context.pointOfOrder(lastFinished.getOrder().getId()));
+            lastVisitedIndex = 0;
+        }
+        for (RouteStop stop : remainingStopsOf(candidate)) {
+            working.addPoint(context.pointOfOrder(stop.getOrder().getId()));
+        }
+
+        // Chang kho -> moc nam trong ca hai con so, tru nhau thi triet tieu nen hieu so van dung
+        double before = RouteDistanceCalculator.calculateTotalDistance(working, context.matrix());
+
+        CheapestInsertion cheapestInsertion = new CheapestInsertion();
+        for (RouteStop stop : stopsToInsert) {
+            OptimizationPoint point = context.pointOfOrder(stop.getOrder().getId());
+            if (!cheapestInsertion.insertCheapest(working, point, lastVisitedIndex, context.matrix())) {
+                return null;
+            }
+        }
+
+        double after = RouteDistanceCalculator.calculateTotalDistance(working, context.matrix());
+        return new Insertion(working, lastVisitedIndex + 1, after - before);
+    }
+
+    /**
+     * Phuong an B luc AP DUNG: ma don cac diem chua giao cua tuyen nhan, theo thu tu sau khi chen.
+     *
+     * Truoc day buoc ap dung noi cac diem vao cuoi tuyen, nen thu tu giao, km phat sinh va ETA
+     * sau khi ap dung deu khac con so dieu phoi vien thay luc chon (docs/09 muc B10).
+     *
+     * Goi TRUOC khi chuyen diem sang tuyen nhan, luc tuyen hong con giu cac diem chua giao.
+     */
+    @Transactional
+    public List<Long> plannedInsertionOrder(Incident incident, Route targetRoute) {
+        Route brokenRoute = incident.getRoute();
+        List<RouteStop> remainingStops = remainingStopsOf(brokenRoute);
+        MatrixContext context = buildMatrix(incident, brokenRoute, remainingStops, List.of(targetRoute));
+
+        Insertion insertion = remainingStopsOf(targetRoute).isEmpty()
+                ? null
+                : insertAll(targetRoute, remainingStops, context);
+        if (insertion == null) {
+            throw new IllegalStateException(String.format(
+                    "Tuyến %s không còn nhận thêm được các điểm này. Tải lại trang để xem phương án mới.",
+                    targetRoute.getCode()));
+        }
+
+        List<Long> orderIds = new ArrayList<>();
+        for (OptimizationPoint point : insertion.remainingPoints()) {
+            orderIds.add(point.getOrderId());
+        }
+        return orderIds;
     }
 
     // ==================== CN-06-09 phuong an C ====================
@@ -287,6 +373,56 @@ public class IncidentSolutionService {
                 null,
                 null,
                 etas);
+    }
+
+    // ==================== CN-06-11 ghi ETA sau khi ap dung ====================
+
+    /*
+     * Vi sao khong de RoutingService.recalculate() lo phan ETA nhu phan quang duong: ham do tinh
+     * CA TUYEN tu kho, tu gio roi kho buoi sang. No dung luc xe con o kho, nhung khi co su co thi
+     * xe da giao duoc may diem va dang dung giua duong — gio no ra trung khit ke hoach buoi sang,
+     * va thu NTF-07 bao khach "bi lui gio" ma gio khong lui chut nao.
+     *
+     * Hai ham duoi day tinh lai bang DUNG moc ma buoc xem truoc da dung, nen gio trong thu, gio
+     * o man Theo doi va gio dieu phoi vien thay khi chon phuong an la mot.
+     */
+
+    /**
+     * Phuong an A: xe cuu ho chay tu kho toi cho xe hong, sang hang roi chay tiep cac diem con lai.
+     * Goi SAU recalculate(), vi recalculate ghi de ETA cua moi diem.
+     */
+    @Transactional
+    public void assignRescueEtas(Incident incident) {
+        Route route = incident.getRoute();
+        List<RouteStop> remainingStops = remainingStopsOf(route);
+        if (remainingStops.isEmpty()) {
+            return;
+        }
+        MatrixContext context = buildMatrix(incident, route, remainingStops, List.of());
+        writeEtas(remainingStops, context, INCIDENT_INDEX, rescueArrivalAtIncident(context));
+    }
+
+    /**
+     * Phuong an B: tuyen nhan them diem chay tiep tu diem no vua giao xong, tinh tu bay gio.
+     * Ca diem cu cua tuyen do cung duoc tinh lai, vi diem chen vao co the dung truoc chung.
+     */
+    @Transactional
+    public void assignInsertionEtas(Incident incident, Route targetRoute) {
+        List<RouteStop> remainingStops = remainingStopsOf(targetRoute);
+        if (remainingStops.isEmpty()) {
+            return;
+        }
+        // Cac diem cua tuyen hong da chuyen sang tuyen nhan, nen o day chi con mot tuyen de nap
+        MatrixContext context = buildMatrix(incident, incident.getRoute(), List.of(), List.of(targetRoute));
+        writeEtas(remainingStops, context, currentPositionIndexOf(targetRoute, context), LocalDateTime.now());
+    }
+
+    private void writeEtas(List<RouteStop> stops, MatrixContext context,
+                           int originIndex, LocalDateTime departure) {
+        List<StopEta> etas = estimateEtas(stops, context, originIndex, departure);
+        for (int i = 0; i < stops.size(); i++) {
+            stops.get(i).setEstimatedArrival(etas.get(i).estimatedArrival());
+        }
     }
 
     // ==================== Ma tran dung chung ====================
@@ -327,6 +463,15 @@ public class IncidentSolutionService {
         addStops(points, pointByOrderId, remainingStops);
         for (Route candidate : candidateRoutes) {
             addStops(points, pointByOrderId, remainingStopsOf(candidate));
+            /*
+             * Them ca diem tuyen ung vien VUA GIAO XONG: do la cho xe dang dung, moc tinh ETA cua
+             * no (currentPositionIndexOf). Thieu diem nay thi tra chi so ra null va man hinh su co
+             * do 500 ngay khi tuyen ung vien da giao duoc mot diem.
+             */
+            RouteStop lastFinished = lastFinishedStopOf(candidate);
+            if (lastFinished != null) {
+                addStops(points, pointByOrderId, List.of(lastFinished));
+            }
         }
 
         // loadMatrix dat luon matrixIndex cho tung diem theo dung thu tu danh sach
@@ -388,31 +533,23 @@ public class IncidentSolutionService {
         return remaining;
     }
 
-    /** Dung doi tuong tuyen cua thuat toan tu cac diem CHUA giao cua mot tuyen dang chay. */
-    private OptimizationRoute toOptimizationRoute(Route route, List<RouteStop> remainingStops,
-                                                  MatrixContext context) {
-        Vehicle vehicle = route.getVehicle();
-        OptimizationRoute working = new OptimizationRoute(new OptimizationVehicle(
-                vehicle.getId(), vehicle.getLicensePlate(),
-                vehicle.getMaxWeight(), vehicle.getMaxVolume()));
-
-        for (RouteStop stop : remainingStops) {
-            working.addPoint(context.pointOfOrder(stop.getOrder().getId()));
-        }
-        return working;
-    }
-
     /** Chi so cua diem xe dang dung: diem vua giao xong, chua giao diem nao thi la kho. */
     private int currentPositionIndexOf(Route route, MatrixContext context) {
-        int position = DEPOT_INDEX;
+        RouteStop lastFinished = lastFinishedStopOf(route);
+        return (lastFinished == null) ? DEPOT_INDEX : context.indexOfOrder(lastFinished.getOrder().getId());
+    }
+
+    /** Diem co ket qua sau cung theo thu tu tuyen (stops da sap theo sequence), null neu chua co. */
+    private RouteStop lastFinishedStopOf(Route route) {
+        RouteStop lastFinished = null;
         for (RouteStop stop : route.getStops()) {
             if (stop.getStatus() == StopStatus.DELIVERED
                     || stop.getStatus() == StopStatus.FAILED
                     || stop.getStatus() == StopStatus.POSTPONED) {
-                position = context.indexOfOrder(stop.getOrder().getId());
+                lastFinished = stop;
             }
         }
-        return position;
+        return lastFinished;
     }
 
     /**
@@ -423,15 +560,19 @@ public class IncidentSolutionService {
      */
     private List<StopEta> estimateEtas(List<RouteStop> stops, MatrixContext context,
                                        int originIndex, LocalDateTime departure) {
-        OptimizationRoute working = new OptimizationRoute(null);
+        List<OptimizationPoint> points = new ArrayList<>();
         for (RouteStop stop : stops) {
-            working.addPoint(context.pointOfOrder(stop.getOrder().getId()));
+            points.add(context.pointOfOrder(stop.getOrder().getId()));
         }
-        return estimateEtasOfRoute(working, context, originIndex, departure);
+        return estimateEtasOfPoints(points, context, originIndex, departure);
     }
 
-    private List<StopEta> estimateEtasOfRoute(OptimizationRoute working, MatrixContext context,
-                                              int originIndex, LocalDateTime departure) {
+    private List<StopEta> estimateEtasOfPoints(List<OptimizationPoint> points, MatrixContext context,
+                                               int originIndex, LocalDateTime departure) {
+        OptimizationRoute working = new OptimizationRoute(null);
+        for (OptimizationPoint point : points) {
+            working.addPoint(point);
+        }
         EtaCalculator.assignEta(working, context.matrix(), originIndex, departure,
                 context.speedKmh(), context.loadingMinutes());
 
