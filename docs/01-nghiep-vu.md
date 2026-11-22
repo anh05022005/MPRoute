@@ -16,7 +16,7 @@
 | CBR-10 | Tuyến đã chốt không sửa được, trừ khi hủy tuyến hoặc xử lý sự cố. |
 | CBR-11 | Khoảng cách lấy từ OSRM. OSRM lỗi thì dùng Haversine × hệ số (mặc định 1.3) và ghi log. |
 | CBR-12 | Ma trận khoảng cách phải được lưu vào DB. Tra DB trước, chỉ gọi OSRM khi chưa có. |
-| CBR-13 | ETA điểm thứ N = giờ xuất phát + (quãng đường tích lũy ÷ tốc độ TB) + (số chỗ dừng đã dỡ xong trước nó) × thời gian bốc dỡ. Nhiều đơn cùng một chỗ tính là một lần dừng (`09` mục B5). Giờ xuất phát là tham số `DEPARTURE_TIME`; tuyến của hôm nay xếp sau giờ đó thì lấy giờ hiện tại; tài xế đã nhận hàng thì lấy giờ rời kho thật (`09` mục B7). |
+| CBR-13 | ETA điểm thứ N = giờ xuất phát + (quãng đường tích lũy ÷ tốc độ TB) + (số chỗ dừng đã dỡ xong trước nó) × thời gian bốc dỡ. Nhiều đơn cùng một chỗ tính là một lần dừng (`09` mục B5). Giờ xuất phát là tham số `DEPARTURE_TIME`; tuyến của hôm nay xếp sau giờ đó thì lấy giờ hiện tại; tài xế đã nhận hàng thì lấy giờ rời kho thật (`09` mục B7); tài xế cập nhật xong một điểm thì các điểm còn lại tính lại từ điểm đó, lấy giờ bấm nút (`09` mục B8). |
 | CBR-14 | Mọi thay đổi trạng thái đơn hàng và tuyến phải ghi lại: thời điểm, người thực hiện. |
 | CBR-15 | Kiểm tra quyền ở phía server cho mọi endpoint, không chỉ ẩn nút trên giao diện. |
 | CBR-16 | Mật khẩu băm bằng BCrypt, không lưu văn bản thuần. |

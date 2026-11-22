@@ -166,4 +166,38 @@ class EtaCalculatorTest {
                 route.getPoints().get(2).getEstimatedArrival(),
                 "Cho dung chung chi tinh mot lan boc do");
     }
+
+    /*
+     * Tinh lai ETA giua chuyen (RoutingService.refreshRemainingEta): tai xe bam "Da giao" o P1
+     * luc 08:50, trong khi ke hoach la toi luc 08:24 va do xong luc 08:24 + 15 = 08:39 -> tre
+     * 11 phut. Hai diem con lai tinh tu P1 (chi so 1 trong MATRIX), xuat phat 08:50.
+     */
+    @Test
+    void etaOfRemainingStopsRestartsFromJustDeliveredStop() {
+
+        OptimizationRoute remaining = new OptimizationRoute(null);
+        remaining.addPoint(point(2, "P2"));
+        remaining.addPoint(point(3, "P3"));
+
+        EtaCalculator.assignEta(remaining, MATRIX, 1, LocalDateTime.of(2026, 8, 25, 8, 50),
+                SPEED_KMH, LOADING_MINUTES_PER_STOP);
+
+        /*
+         * P2: chang P1 -> P2 = 1.3 km -> 2.6 phut = 2 phut 36 giay
+         *     boc do 0 phut: luc bam "Da giao" la da do xong hang o P1, cong them 15 phut nua
+         *     la tinh boc do P1 hai lan
+         *     08:50 + 2:36 = 08:52:36 — dung bang gio cu 08:41:36 cong 11 phut tre
+         */
+        assertEquals(LocalDateTime.of(2026, 8, 25, 8, 52, 36),
+                remaining.getPoints().get(0).getEstimatedArrival(),
+                "Chang dau sau diem vua giao khong cong boc do");
+
+        /*
+         * P3: tich luy 1.3 + 6.7 = 8 km -> 16 phut, boc do 1 x 15 (cho P2)
+         *     08:50 + 31 phut = 09:21 — gio cu 09:10 cong 11 phut tre
+         */
+        assertEquals(LocalDateTime.of(2026, 8, 25, 9, 21),
+                remaining.getPoints().get(1).getEstimatedArrival(),
+                "Diem sau lui dung bang so phut tre that");
+    }
 }

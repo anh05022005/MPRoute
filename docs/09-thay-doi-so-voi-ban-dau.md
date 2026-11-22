@@ -485,6 +485,25 @@ chiều. Công thức ETA (CBR-13) **không đổi** — chỉ đổi mốc xu�
 Giới hạn còn lại: email ETA gửi lúc chốt kế hoạch. Tài xế nhận hàng muộn hơn giờ chốt thì trang
 `/track` và màn tài xế có giờ mới, còn email đã gửi vẫn mang giờ cũ.
 
+### B8. ETA không đổi suốt chuyến dù tài xế giao trễ
+
+Sau B7, ETA chỉ tính lại **một lần** lúc rời kho. Tài xế trễ 20 phút ở điểm 2 thì điểm 3, 4 vẫn
+giữ giờ cũ, khách mở `/track` thấy giờ dự kiến đã qua mà xe chưa tới. Mỗi điểm cộng thêm một
+khoản lệch, nên cuối tuyến lệch nhiều nhất.
+
+Sửa (21/11/2026): mỗi lần tài xế cập nhật xong một điểm (giao xong, thất bại, hoãn),
+`DeliveryService` gọi `RoutingService.refreshRemainingEta`. Hàm này tính lại các điểm chưa giao,
+lấy **điểm vừa cập nhật** làm điểm xuất phát và **giờ bấm nút** làm giờ xuất phát. Vẫn là đúng
+`EtaCalculator.assignEta(..., originIndex, ...)` mà màn sự cố đang dùng, không có công thức thứ
+hai. Chặng đầu không cộng bốc dỡ vì bấm "Đã giao" là đã dỡ xong (ví dụ số ở `docs/03` mục 9).
+
+Lấy tọa độ của **đơn** vừa giao chứ không lấy GPS lúc bấm nút: GPS có thể không có (BR05-08)
+hoặc lệch vài chục mét, mỗi lần lệch là một cặp tọa độ mới phải hỏi OSRM, còn tọa độ đơn thì
+đã có trong bảng `distance_matrix` từ lúc phân tuyến.
+
+Không gửi lại email mỗi lần ETA đổi — một tuyến 15 điểm thì khách cuối nhận 14 thư. Khách xem
+giờ mới ở `/track`, email chỉ gửi lúc chốt kế hoạch và lúc có sự cố như trước.
+
 ## C. Chi tiết kỹ thuật phát sinh khi code thật
 
 Những thứ đặc tả viết trên giấy không thể biết trước, chỉ lộ ra khi chạy.

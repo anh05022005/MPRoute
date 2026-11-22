@@ -10,6 +10,7 @@ import com.minhphu.mproute.entity.Vehicle;
 import com.minhphu.mproute.entity.enums.EntityType;
 import com.minhphu.mproute.entity.enums.OrderStatus;
 import com.minhphu.mproute.entity.enums.RouteStatus;
+import com.minhphu.mproute.entity.enums.StopStatus;
 import com.minhphu.mproute.repository.OptimizationResultRepository;
 import com.minhphu.mproute.repository.OrderRepository;
 import com.minhphu.mproute.repository.RouteRepository;
@@ -487,6 +488,72 @@ public class RoutingService {
         }
 
         routeRepository.saveAll(routes);
+    }
+
+    /**
+     * Tinh lai ETA cho cac diem CHUA GIAO cua tuyen dang chay, ngay sau khi tai xe cap nhat
+     * xong mot diem (giao xong, giao that bai hoac hoan).
+     *
+     * ETA luc roi kho la uoc luong cho ca chuyen: tre 20 phut o diem 2 thi diem 3, 4 van giu gio
+     * cu, khach doc /track thay gio da qua ma xe chua toi. Tinh lai sau MOI diem thi sai so khong
+     * don dong — moi lan chi con sai so cua mot chang.
+     *
+     * Moc xuat phat la diem vua cap nhat, gio xuat phat la luc tai xe bam nut. Tai xe bam "Da
+     * giao" khi da do hang xong, nen chang dau KHONG cong them lan boc do nao — dung voi
+     * EtaCalculator: den diem thu nhat thi completedLocations = 0.
+     *
+     * Toa do moc lay theo DON vua giao chu khong theo GPS luc bam nut: GPS co the null (BR05-08)
+     * hoac lech vai chuc met, moi lan lech la mot cap toa do moi phai hoi OSRM. Toa do don thi
+     * da nam trong bo nho dem tu luc phan tuyen.
+     *
+     * Van dung CUNG EtaCalculator, chi doi moc xuat phat — khong co cong thuc ETA thu hai.
+     */
+    @Transactional
+    public void refreshRemainingEta(Route route) {
+        // Tuyen da sap theo sequence (@OrderBy) nen diem co ket qua sau cung chinh la cho xe dang dung
+        RouteStop lastFinished = null;
+        List<RouteStop> remainingStops = new ArrayList<>();
+        for (RouteStop stop : route.getStops()) {
+            if (stop.getStatus() == StopStatus.PENDING || stop.getStatus() == StopStatus.DELIVERING) {
+                remainingStops.add(stop);
+            } else {
+                lastFinished = stop;
+            }
+        }
+        if (remainingStops.isEmpty() || lastFinished == null || lastFinished.getActualArrival() == null) {
+            return;
+        }
+
+        // loadMatrix bat diem dau tien phai la kho, du chang nao cung khong xuat phat tu kho
+        List<OptimizationPoint> points = new ArrayList<>();
+        points.add(OptimizationPoint.depot(route.getDepot().getLatitude(), route.getDepot().getLongitude()));
+        OptimizationPoint origin = pointOf(lastFinished.getOrder());
+        points.add(origin);
+
+        OptimizationRoute remainingRoute = new OptimizationRoute(null);
+        for (RouteStop stop : remainingStops) {
+            OptimizationPoint point = pointOf(stop.getOrder());
+            points.add(point);
+            remainingRoute.addPoint(point);
+        }
+
+        // Nap ma tran MOT lan truoc khi tinh (dieu cam so 4)
+        double[][] meters = distanceMatrixService.loadMatrix(points).meters();
+        EtaCalculator.assignEta(remainingRoute, meters, origin.getMatrixIndex(),
+                lastFinished.getActualArrival(),
+                systemParameterService.getDouble(SystemParameterService.AVERAGE_SPEED),
+                systemParameterService.getInt(SystemParameterService.LOADING_TIME));
+
+        for (int i = 0; i < remainingStops.size(); i++) {
+            remainingStops.get(i).setEstimatedArrival(remainingRoute.getPoints().get(i).getEstimatedArrival());
+        }
+        routeRepository.save(route);
+    }
+
+    private OptimizationPoint pointOf(Order order) {
+        return OptimizationPoint.forOrder(order.getId(), order.getCustomer().getName(),
+                order.getLatitude(), order.getLongitude(),
+                order.getTotalWeight(), order.getTotalVolume());
     }
 
     /**

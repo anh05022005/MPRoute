@@ -252,6 +252,8 @@ public class DeliveryService {
                 previousStatus, OrderStatus.DELIVERED.name(), userId, "Tai xe giao thanh cong");
 
         markNextStopAsInProgress(stop.getRoute());
+        // Cac diem con lai tinh lai gio tu luc nay, khong giu gio tinh tu luc roi kho
+        routingService.refreshRemainingEta(stop.getRoute());
         finishRouteIfDone(stop.getRoute(), userId);
         return stop;
     }
@@ -319,6 +321,8 @@ public class DeliveryService {
                 (note == null || note.isBlank()) ? "" : " " + note.trim()));
 
         markNextStopAsInProgress(stop.getRoute());
+        // Giao hut cung la mot diem da xong: xe roi cho nay tu luc bam nut
+        routingService.refreshRemainingEta(stop.getRoute());
         finishRouteIfDone(stop.getRoute(), userId);
         return stop;
     }
@@ -349,6 +353,7 @@ public class DeliveryService {
         movePostponed(stop, newDeliveryDate, userId);
 
         markNextStopAsInProgress(stop.getRoute());
+        routingService.refreshRemainingEta(stop.getRoute());
         finishRouteIfDone(stop.getRoute(), userId);
         return stop;
     }

@@ -461,6 +461,26 @@ Ví dụ kiểm chứng bằng tay:
 - Bốc dỡ: `1 × 15 = 15` phút
 - ETA `= 08:00 + 26.6 + 15 ≈ 08:42`
 
+### Mốc xuất phát
+
+Công thức trên chỉ có **một**. Cái thay đổi theo giai đoạn của tuyến là `departureTime` và điểm
+xuất phát của chặng đầu:
+
+| Lúc nào | Điểm xuất phát | `departureTime` | Code |
+|---|---|---|---|
+| Chạy tối ưu, lưu kéo thả | Kho | `DEPARTURE_TIME` của ngày giao; tuyến hôm nay xếp sau giờ đó thì lấy giờ hiện tại | `RoutingService.plannedDepartureOn` |
+| Tài xế bấm nhận hàng | Kho | Giờ rời kho thật | `RoutingService.recalculate` |
+| Tài xế cập nhật xong một điểm (giao xong, thất bại, hoãn) | **Điểm vừa cập nhật** | Giờ bấm nút | `RoutingService.refreshRemainingEta` |
+| Xử lý sự cố, phương án A (xem trước và áp dụng) | Vị trí sự cố | Giờ hiện tại + thời gian xe cứu hộ chạy từ kho ra | `IncidentSolutionService.rescueArrivalAtIncident`, `assignRescueEtas` |
+| Xử lý sự cố, phương án B (xem trước và áp dụng) | Điểm tuyến nhận vừa giao xong (chưa giao điểm nào thì kho) | Giờ hiện tại | `IncidentSolutionService.assignInsertionEtas` |
+| Xử lý sự cố, xe chậm nhưng đi tiếp được | — | Cộng thẳng số phút trễ vào ETA các điểm còn lại | `IncidentService.handleDelay` |
+
+Ở dòng thứ ba, chặng đầu **không** cộng thời gian bốc dỡ: tài xế bấm "Đã giao" khi đã dỡ hàng
+xong. Ví dụ dùng ma trận ở trên: kế hoạch dỡ xong điểm 1 lúc `08:24 + 15 = 08:39`, tài xế bấm lúc
+08:50 (trễ 11 phút). Điểm 2: `08:50 + 1.3 / 30 × 60 = 08:52:36`. Điểm 3:
+`08:50 + 8 / 30 × 60 + 15 = 09:21`. Cả hai lùi đúng 11 phút so với giờ cũ (test
+`etaOfRemainingStopsRestartsFromJustDeliveredStop`).
+
 ---
 
 ## 10. Cheapest Insertion — dùng cho xử lý sự cố

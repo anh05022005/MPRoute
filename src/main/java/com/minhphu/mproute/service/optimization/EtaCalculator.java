@@ -12,8 +12,9 @@ import java.util.List;
  *                     + (so cho dung da do xong truoc N) x thoi gian boc do moi diem
  *
  * Gio xuat phat do ben goi quyet dinh: gio ke hoach khi chua chay, gio roi kho THAT khi tai xe
- * da nhan hang (RoutingService.recalculate). Lop nay chi biet cong thuc, khong biet tuyen o
- * trang thai nao.
+ * da nhan hang (RoutingService.recalculate), va gio tai xe vua cap nhat xong mot diem — luc do
+ * moc la chinh diem do (RoutingService.refreshRemainingEta). Lop nay chi biet cong thuc, khong
+ * biet tuyen o trang thai nao.
  *
  * Hai tham so toc do va thoi gian boc do KHONG hard-code trong lop nay ma nhan tu ben
  * ngoai, vi chung la tham so he thong (AVERAGE_SPEED = 30 km/h, LOADING_TIME = 15 phut)
