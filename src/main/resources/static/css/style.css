@@ -1269,7 +1269,8 @@ fieldset:disabled .btn {
 .button-pair > .btn { flex: 1; }
 
 /* ---------- Flash messages (toast) ---------- */
-/* Pushed below the header so a toast never covers the logout button */
+/* Ngay duoi thanh tieu de (cao ~53px): de len thanh menu ben phai cho trong, nhung khong
+   che nut Dang xuat. 2.5rem + 1rem padding cua toast-container = 56px */
 .app-toast-area {
-  top: 3.5rem;
+  top: 2.5rem;
 }

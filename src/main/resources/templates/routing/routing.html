@@ -698,7 +698,7 @@
 
         /*
          * CN-04-07 — bam Chot ke hoach khi chua du dieu kien thi hien toast do, khong gui len
-         * may chu. Toast dung y mau toast loi cua layout: nen do, khong tu an, bam X moi dong.
+         * may chu. Toast dung y mau toast loi cua layout: nen do, tu an sau 5 giay.
          */
         (function () {
             var confirmForm = document.getElementById('confirm-plan-form');
@@ -733,7 +733,7 @@
                 toast.setAttribute('role', 'alert');
                 toast.setAttribute('aria-live', 'assertive');
                 toast.setAttribute('aria-atomic', 'true');
-                toast.setAttribute('data-bs-autohide', 'false');
+                toast.setAttribute('data-bs-delay', '5000');
                 toast.setAttribute('data-confirm-block', 'true');
                 toast.innerHTML = '<div class="d-flex"><div class="toast-body"></div>'
                     + '<button type="button" class="btn-close btn-close-white me-2 m-auto"'

@@ -140,9 +140,9 @@
      Dat duoi thanh tieu de (app-toast-area) de khong che nut Dang xuat. -->
 <div class="toast-container position-fixed end-0 p-3 app-toast-area">
 
-    <!-- Thanh cong: tu an sau 4 giay — cau ngan, chi de xac nhan da lam xong -->
+    <!-- Moi toast deu tu an sau 5 giay, ca xanh lan do, cho thong nhat tren moi man -->
     <div th:if="${successMessage}" class="toast align-items-center text-bg-success border-0"
-         role="status" aria-live="polite" aria-atomic="true" data-bs-delay="4000">
+         role="status" aria-live="polite" aria-atomic="true" data-bs-delay="5000">
         <div class="d-flex">
             <div class="toast-body" th:text="${successMessage}"></div>
             <button type="button" class="btn-close btn-close-white me-2 m-auto"
@@ -150,10 +150,10 @@
         </div>
     </div>
 
-    <!-- Loi: KHONG tu an, phai bam X moi dong. Nguoi dung can doc ky de biet sua gi
-         (vi du MSG-17 thieu hang ton), tu an la mat thong tin -->
+    <!-- Loi: tu an sau 5 giay, lau hon toast thanh cong vi cau loi dai hon va can doc ky
+         de biet sua gi (vi du MSG-17 thieu hang ton) -->
     <div th:if="${errorMessage}" class="toast align-items-center text-bg-danger border-0"
-         role="alert" aria-live="assertive" aria-atomic="true" data-bs-autohide="false">
+         role="alert" aria-live="assertive" aria-atomic="true" data-bs-delay="5000">
         <div class="d-flex">
             <div class="toast-body" th:text="${errorMessage}"></div>
             <button type="button" class="btn-close btn-close-white me-2 m-auto"

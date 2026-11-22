@@ -210,7 +210,9 @@ public class RoutingController {
             RoutingService.RoutingOutcome outcome =
                     routingService.optimize(deliveryDate, vehicleIds, currentUser.getId());
 
-            redirectAttributes.addFlashAttribute("successMessage", summaryOf(outcome));
+            // Cau ngan, chi xac nhan da chay xong: so tuyen, thoi gian chay va muc giam so voi
+            // moc A da nam o bang chi so ngay tren man hinh, lap lai trong toast chi lam roi mat
+            redirectAttributes.addFlashAttribute("successMessage", "Đã phân tuyến thành công.");
 
             if (outcome.hasUnassignedOrders()) {
                 // MSG-16 — tong suc chua du ma van khong xep het don (CN-03-14, BR03-13)
@@ -305,17 +307,13 @@ public class RoutingController {
             RoutePlanService.ConfirmResult result =
                     routePlanService.confirmPlan(deliveryDate, currentUser.getId());
 
-            String message = String.format(
-                    "Đã chốt %d tuyến. Xe chuyển sang trạng thái Đang chạy, %d tài xế nhận được thông báo. "
-                            + "Đã gửi email báo giờ giao cho %d khách.",
-                    result.routeCount(), result.notifiedDriverCount(), result.mailedCustomerCount());
-
-            // BR04-12 — neu ro so khach khong nhan duoc thu de dieu phoi vien con chu dong goi dien
-            if (result.customersWithoutMailCount() > 0) {
-                message += String.format(" Còn %d khách chưa báo được bằng email, cần gọi điện.",
-                        result.customersWithoutMailCount());
-            }
-            redirectAttributes.addFlashAttribute("successMessage", message);
+            // Thong bao chi giu hai con so dieu phoi vien can biet ngay sau khi chot. Ban cu dai
+            // bon cau va con noi sai "xe chuyen sang Dang chay" — chot chi giu xe cho ngay giao,
+            // xe chua doi trang thai (CN-04-07). Thu bao gio giao cho khach van ghi day du vao
+            // bang notifications, ke ca dong NOT_SENT cho khach khong co email (BR04-12)
+            redirectAttributes.addFlashAttribute("successMessage", String.format(
+                    "Đã chốt %d tuyến, %d tài xế đã nhận thông báo.",
+                    result.routeCount(), result.notifiedDriverCount()));
         } catch (IllegalArgumentException | IllegalStateException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         }
@@ -455,24 +453,6 @@ public class RoutingController {
                 systemParameterService.getInt(SystemParameterService.LOADING_TIME),
                 // Cung moc xuat phat voi may chu, khong thi tuyen hom nay xem truoc mot gio, luu xong ra gio khac
                 routingService.plannedDepartureOn(routes.get(0).getDeliveryDate()).toLocalTime().toString());
-    }
-
-    /**
-     * Cau tom tat sau mot lan chay, dat ngay dau man hinh.
-     *
-     * Co y neu ca thoi gian chay (BR03-10) va muc giam so voi moc A: hai con so nay chinh
-     * la thu hoi dong hoi den dau tien, va de o day thi khong phai keo xuong bang chi so
-     * moi doc duoc.
-     */
-    private String summaryOf(RoutingService.RoutingOutcome outcome) {
-        var metrics = outcome.metrics();
-        return String.format(Locale.ROOT,
-                "Đã sinh %d tuyến bằng %s trong %d ms. Tổng %.2f km, giảm %.1f%% so với mốc A.",
-                outcome.routes().size(),
-                metrics.getAlgorithm().getDisplayName(),
-                metrics.getExecutionTimeMs(),
-                metrics.getOptimizedDistance() / 1000.0,
-                metrics.getReductionAPercent());
     }
 
     /**
