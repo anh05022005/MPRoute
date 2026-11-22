@@ -262,21 +262,49 @@ fieldset:disabled .btn {
 
 /* ============ Page head ============ */
 
-.breadcrumb-trail {                       /* breadcrumb */
+/* Dai duong dan nam sat duoi thanh menu va tran het be ngang man hinh. Le am bu dung phan
+   dem cua <main class="container-fluid py-3">: tren 1rem (py-3), hai ben nua --bs-gutter-x.
+   Vi vay <nav> phai la con truc tiep cua vung noi dung, khong nam trong o flex hay .row */
+.breadcrumb-trail {
   font-size: var(--fs-meta);
   color: var(--text-muted);
-  margin-bottom: 10px;
+  margin: -1rem calc(var(--bs-gutter-x) * -.5) 14px;
+  padding: 8px calc(var(--bs-gutter-x) * .5);
+  background: var(--surface-header);
+  border-bottom: 1px solid var(--border);
 }
 .breadcrumb-trail b {
   color: var(--text-primary);
   font-weight: 400;
 }
+.breadcrumb-trail a { color: var(--blue-500); text-decoration: none; }
+.breadcrumb-trail a:hover { text-decoration: underline; }
+.breadcrumb-sep { margin: 0 3px; }
 .page-title {
   font-size: var(--fs-title);
   font-weight: 600;
   display: flex;
   align-items: center;
   gap: 9px;
+}
+/* Dau trang cua moi man khong phai form (fragments/page-header.html). Ten man la <h1> de
+   trinh doc man hinh nhan ra dau trang, nen bo le mac dinh cua h1 */
+/* Duong ke duoi dong mo ta tach dau trang khoi noi dung, cung khoang cach voi .toolbar de man
+   co nut ben phai (Ton kho) va man khong co nut (Don hang) nhin nhu nhau */
+.page-header {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.page-header .page-title { margin: 0; }
+/* Ten man nam chung hang voi nut ben phai (Kho, Ton kho, Xu ly su co, Chi tiet don) hoac trong
+   .form-header: khoi cha da co duong ke chay het chieu ngang, ke them o day thi chi dai bang
+   phan chu va thanh hai duong */
+.toolbar > .page-header,
+.form-header > .page-header {
+  border-bottom: 0;
+  padding-bottom: 0;
+  margin-bottom: 0;
 }
 .page-title .status-dot {             /* status dot next to the title */
   width: 9px;
@@ -285,10 +313,11 @@ fieldset:disabled .btn {
   background: var(--blue-500);
   flex: none;
 }
+/* Mot dong noi man dung de lam gi, ngay duoi ten man */
 .page-subtitle {
   font-size: var(--fs-label);
   color: var(--text-secondary);
-  margin-top: 4px;
+  margin: 4px 0 0;
 }
 /* Section label: plain grey text, no underline, no wrapper box */
 .section-label {
@@ -382,8 +411,6 @@ fieldset:disabled .btn {
   padding-bottom: 12px;
   margin-bottom: 18px;
 }
-.form-header .breadcrumb-trail { margin-bottom: 4px; }
-.form-header .breadcrumb-trail a { color: var(--blue-500); text-decoration: none; }
 
 /* Man nhap lieu: nhan dam hon, o nhap cao hon o thanh loc tren danh sach — o day nguoi
    dung nhin tung o de go chu khong liec qua. Chi tang padding tren duoi: ghi de ca

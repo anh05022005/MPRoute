@@ -11,6 +11,12 @@
 
 <div th:fragment="content">
 
+    <nav class="breadcrumb-trail" aria-label="Đường dẫn">
+        <a th:href="@{/}">Trang chủ</a>
+        <span class="breadcrumb-sep" aria-hidden="true">›</span>
+        <b aria-current="page">Không đủ quyền</b>
+    </nav>
+
     <div class="info-block" style="max-width: 520px;">
         <h1 class="page-title mb-2">403 — Không đủ quyền</h1>
         <p class="mb-3">Tài khoản của bạn không được phép truy cập chức năng này.</p>

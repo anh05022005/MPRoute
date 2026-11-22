@@ -8,10 +8,15 @@
 
 <div th:fragment="content">
 
+    <nav th:replace="~{fragments/page-header :: breadcrumb(
+             sectionLabel = 'Danh mục',
+             sectionPath  = null,
+             current      = 'Kho')}"></nav>
+
     <div class="toolbar d-flex justify-content-between align-items-end flex-wrap gap-2">
-        <div>
-            <div class="page-title mb-1">Kho hàng</div>
-        </div>
+        <div th:replace="~{fragments/page-header :: page-heading(
+                 title    = 'Kho',
+                 subtitle = 'Kho xuất hàng — điểm bắt đầu và kết thúc của mọi tuyến giao')}"></div>
         <a th:href="@{/admin/depot/create}" sec:authorize="hasRole('ADMIN')"
            class="btn btn-sm btn-primary">+ Thêm kho</a>
     </div>

@@ -13,6 +13,12 @@
 
 <div th:fragment="content">
 
+    <nav class="breadcrumb-trail" aria-label="Đường dẫn">
+        <a th:href="@{/}">Trang chủ</a>
+        <span class="breadcrumb-sep" aria-hidden="true">›</span>
+        <b aria-current="page" th:text="${status == 404} ? 'Không tìm thấy trang' : 'Có lỗi xảy ra'">Có lỗi xảy ra</b>
+    </nav>
+
     <div class="info-block" style="max-width: 520px;">
         <div th:if="${status == 404}">
             <h1 class="page-title mb-2">404 — Không tìm thấy trang</h1>

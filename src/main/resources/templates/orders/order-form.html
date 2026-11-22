@@ -14,7 +14,8 @@
              listPath     = '/orders',
              isNew        = ${form.id == null},
              newTitle     = 'Tạo đơn hàng',
-             editTitle    = ${'Sửa đơn hàng ' + form.code})}"></div>
+             editTitle    = ${'Sửa đơn hàng ' + form.code},
+             subtitle     = 'Chọn khách hàng, ngày giao và sản phẩm — khối lượng, thể tích và tiền hàng tự cộng khi nhập')}"></div>
 
     <form th:action="@{/orders/save}" th:object="${form}" method="post" id="order-form" class="entry-form">
 

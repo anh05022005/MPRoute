@@ -8,6 +8,12 @@
 
 <div th:fragment="content">
 
+    <div th:replace="~{fragments/page-header :: page-header(
+             sectionLabel = 'Tồn kho',
+             sectionPath  = '/admin/stock',
+             title        = 'Sổ kho',
+             subtitle     = 'Mọi lần nhập kho, xuất kho và điều chỉnh tồn kho kèm người thực hiện')}"></div>
+
     <div class="toolbar d-flex justify-content-between align-items-end flex-wrap gap-2">
 
         <!-- Dung GET de dia chi giu lai dieu kien loc, sao chep gui cho nguoi khac van ra dung -->

@@ -13,7 +13,8 @@
              listPath     = '/admin/products',
              isNew        = ${form.id == null},
              newTitle     = 'Thêm sản phẩm',
-             editTitle    = 'Sửa sản phẩm')}"></div>
+             editTitle    = 'Sửa sản phẩm',
+             subtitle     = 'Khối lượng và thể tích mỗi thùng dùng để tính tải khi xếp đơn lên xe')}"></div>
 
     <form th:action="@{/admin/products/save}" th:object="${form}" method="post" class="entry-form">
 

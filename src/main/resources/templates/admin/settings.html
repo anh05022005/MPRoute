@@ -7,7 +7,11 @@
 
 <div th:fragment="content">
 
-    <div class="page-title mb-1">Tham số hệ thống</div>
+    <div th:replace="~{fragments/page-header :: page-header(
+             sectionLabel = null,
+             sectionPath  = null,
+             title        = 'Tham số hệ thống',
+             subtitle     = 'Tốc độ trung bình, thời gian bốc dỡ, giờ xuất phát và các thông số dùng khi phân tuyến')}"></div>
 
     <form th:action="@{/admin/settings/save}" th:object="${form}" method="post" style="max-width: 900px;">
 

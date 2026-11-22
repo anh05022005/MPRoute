@@ -7,6 +7,12 @@
 
 <div th:fragment="content">
 
+    <div th:replace="~{fragments/page-header :: page-header(
+             sectionLabel = null,
+             sectionPath  = null,
+             title        = 'Tài khoản',
+             subtitle     = 'Tài khoản đăng nhập, vai trò và trạng thái của người dùng hệ thống')}"></div>
+
     <div class="toolbar d-flex justify-content-between align-items-end flex-wrap gap-2">
 
         <form th:action="@{/admin/users}" method="get" class="d-flex align-items-end gap-2 flex-wrap">

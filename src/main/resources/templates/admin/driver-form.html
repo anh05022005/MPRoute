@@ -13,7 +13,8 @@
              listPath     = '/admin/drivers',
              isNew        = ${form.id == null},
              newTitle     = 'Thêm tài xế',
-             editTitle    = 'Sửa tài xế')}"></div>
+             editTitle    = 'Sửa tài xế',
+             subtitle     = 'Thông tin tài xế và tài khoản đăng nhập màn hình giao hàng')}"></div>
 
     <form th:action="@{/admin/drivers/save}" th:object="${form}" method="post" class="entry-form">
 

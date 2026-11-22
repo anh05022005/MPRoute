@@ -14,7 +14,8 @@
              listPath     = '/admin/users',
              isNew        = ${form.id == null},
              newTitle     = 'Thêm tài khoản',
-             editTitle    = 'Sửa tài khoản')}"></div>
+             editTitle    = 'Sửa tài khoản',
+             subtitle     = 'Vai trò quyết định người dùng được xem và thao tác chức năng nào')}"></div>
 
     <form th:action="@{/admin/users/save}" th:object="${form}" method="post" class="entry-form">
 

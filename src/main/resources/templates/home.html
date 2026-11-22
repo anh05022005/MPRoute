@@ -8,9 +8,15 @@
 
 <div th:fragment="content">
 
-    <h1 class="page-title mb-3">
-        Xin chào, <span th:text="${currentUser.fullName}">Người dùng</span>
-    </h1>
+    <!-- Trang chu la goc cua moi duong dan nen chi co mot khuc, khong dung fragments/page-header
+         (fragment do luon them khuc "Trang chu" phia truoc) -->
+    <nav class="breadcrumb-trail" aria-label="Đường dẫn"><b aria-current="page">Trang chủ</b></nav>
+    <div class="page-header">
+        <h1 class="page-title">
+            Xin chào, <span th:text="${currentUser.fullName}">Người dùng</span>
+        </h1>
+        <p class="page-subtitle">Thông tin tài khoản đang đăng nhập</p>
+    </div>
 
     <div class="info-block mb-4" style="max-width: 520px;">
         <table class="table table-sm mb-0">

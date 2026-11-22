@@ -13,6 +13,12 @@
 
 <div th:fragment="content">
 
+    <div th:replace="~{fragments/page-header :: page-header(
+             sectionLabel = 'Báo cáo',
+             sectionPath  = '/reports',
+             title        = 'Hiệu quả tối ưu',
+             subtitle     = 'Quãng đường sau tối ưu so với hai mốc so sánh A và B')}"></div>
+
     <div th:replace="~{fragments/report-tabs :: tabs(
              active   = 'optimization',
              fromDate = ${fromDate},

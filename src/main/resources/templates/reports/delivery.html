@@ -7,6 +7,12 @@
 
 <div th:fragment="content">
 
+    <div th:replace="~{fragments/page-header :: page-header(
+             sectionLabel = 'Báo cáo',
+             sectionPath  = '/reports',
+             title        = 'Tỷ lệ giao thành công',
+             subtitle     = 'Tỷ lệ đơn giao thành công và lý do giao thất bại')}"></div>
+
     <div th:replace="~{fragments/report-tabs :: tabs(
              active   = 'delivery',
              fromDate = ${fromDate},

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
     Dau trang dung chung cho moi form them / sua (docs/05-giao-dien.md):
-    duong dan, tieu de, nut quay lai danh sach ben phai.
+    dai duong dan sat duoi thanh menu, tieu de, dong mo ta, nut quay lai danh sach ben phai.
 
     Cach dung:
         <div th:replace="~{fragments/form-header :: form-header(
@@ -10,24 +10,41 @@
                  listPath     = '/admin/vehicles',
                  isNew        = ${form.id == null},
                  newTitle     = 'Thêm phương tiện',
-                 editTitle    = 'Sửa phương tiện')}"></div>
+                 editTitle    = 'Sửa phương tiện',
+                 subtitle     = 'Tải trọng và thể tích thùng xe là giới hạn khi xếp đơn lên xe')}"></div>
 
     rootLabel = null thi bo khuc dau — man Tai khoan khong nam trong menu Danh muc.
+    subtitle  = null thi bo dong mo ta.
 -->
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <body>
 
-<div th:fragment="form-header(rootLabel, sectionLabel, listPath, isNew, newTitle, editTitle)" class="form-header">
-    <div>
-        <div class="breadcrumb-trail">
-            <th:block th:if="${rootLabel != null}"><span th:text="${rootLabel}">Danh mục</span> ›</th:block>
-            <a th:href="@{${listPath}}" th:text="${sectionLabel}">Phương tiện</a> ›
-            <b th:text="${isNew} ? ${newTitle} : ${editTitle}">Thêm phương tiện</b>
+<!-- Dai duong dan dat ngoai .form-header: no tran het be ngang man hinh, nam trong o flex
+     cung nut Quay lai thi bi bop lai bang chieu rong tieu de -->
+<th:block th:fragment="form-header(rootLabel, sectionLabel, listPath, isNew, newTitle, editTitle, subtitle)"
+          th:with="formTitle=${isNew} ? ${newTitle} : ${editTitle}">
+
+    <!-- Bat dau bang Trang chu giong moi man khac (fragments/page-header.html) -->
+    <nav class="breadcrumb-trail" aria-label="Đường dẫn">
+        <a th:href="@{/}">Trang chủ</a>
+        <span class="breadcrumb-sep" aria-hidden="true">›</span>
+        <th:block th:if="${rootLabel != null}">
+            <span th:text="${rootLabel}">Danh mục</span>
+            <span class="breadcrumb-sep" aria-hidden="true">›</span>
+        </th:block>
+        <a th:href="@{${listPath}}" th:text="${sectionLabel}">Phương tiện</a>
+        <span class="breadcrumb-sep" aria-hidden="true">›</span>
+        <b aria-current="page" th:text="${formTitle}">Thêm phương tiện</b>
+    </nav>
+
+    <div class="form-header">
+        <div class="page-header">
+            <h1 class="page-title" th:text="${formTitle}">Thêm phương tiện</h1>
+            <p th:if="${subtitle != null}" class="page-subtitle" th:text="${subtitle}">Mô tả form</p>
         </div>
-        <div class="page-title" th:text="${isNew} ? ${newTitle} : ${editTitle}">Thêm phương tiện</div>
+        <a th:href="@{${listPath}}" class="btn btn-sm btn-outline-secondary">← Quay lại danh sách</a>
     </div>
-    <a th:href="@{${listPath}}" class="btn btn-sm btn-outline-secondary">← Quay lại danh sách</a>
-</div>
+</th:block>
 
 </body>
 </html>

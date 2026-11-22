@@ -8,6 +8,12 @@
 
 <div th:fragment="content">
 
+    <div th:replace="~{fragments/page-header :: page-header(
+             sectionLabel = null,
+             sectionPath  = null,
+             title        = 'Đơn hàng',
+             subtitle     = 'Quản lý đơn giao, theo dõi trạng thái và công nợ của khách hàng')}"></div>
+
     <div class="toolbar d-flex justify-content-between align-items-end flex-wrap gap-2">
 
         <form th:action="@{/orders}" method="get" id="order-filter-form"

@@ -8,6 +8,12 @@
 
 <div th:fragment="content">
 
+    <div th:replace="~{fragments/page-header :: page-header(
+             sectionLabel = 'Danh mục',
+             sectionPath  = null,
+             title        = 'Tài xế',
+             subtitle     = 'Tài xế, giấy phép lái xe, tài khoản đăng nhập và xe mặc định')}"></div>
+
     <div class="toolbar d-flex justify-content-between align-items-end flex-wrap gap-2">
 
         <form th:action="@{/admin/drivers}" method="get" class="d-flex align-items-end gap-2">

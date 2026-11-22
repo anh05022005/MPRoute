@@ -8,9 +8,22 @@
 
 <div th:fragment="content">
 
+    <nav th:replace="~{fragments/page-header :: breadcrumb(
+             sectionLabel = null,
+             sectionPath  = null,
+             current      = 'Tồn kho')}"></nav>
+
+    <div class="toolbar d-flex justify-content-between align-items-end flex-wrap gap-2">
+        <div th:replace="~{fragments/page-header :: page-heading(
+                 title    = 'Tồn kho',
+                 subtitle = 'Số thùng còn rảnh, đã cam kết cho đơn và thực có trong kho của từng sản phẩm')}"></div>
+        <a th:href="@{/admin/stock/movements}" class="btn btn-sm btn-outline-secondary">Xem sổ kho</a>
+    </div>
+
     <!--
         Canh bao doi chieu. Chi hien khi cong so kho KHONG ra dung so ton dang luu —
         day la loi trong code chu khong phai loi nhap lieu, nen phai thay ngay.
+        Dat ngay duoi ten man chu khong tren duong dan: dau trang man nao cung mot cho.
     -->
     <div th:if="${!reconcileProblems.isEmpty()}" class="alert alert-danger py-2">
         <strong>Sổ kho không khớp số tồn đang lưu.</strong> Đây là lỗi của hệ thống, không phải
@@ -18,10 +31,6 @@
         <ul class="mb-0 mt-1">
             <li th:each="problem : ${reconcileProblems}" th:text="${problem}">Chi tiết</li>
         </ul>
-    </div>
-
-    <div class="toolbar d-flex justify-content-end align-items-end flex-wrap gap-2">
-        <a th:href="@{/admin/stock/movements}" class="btn btn-sm btn-outline-secondary">Xem sổ kho</a>
     </div>
 
     <table class="table table-bordered table-striped table-sm align-middle">

@@ -8,13 +8,25 @@
 
 <div th:fragment="content">
 
-    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-        <div class="page-title mb-0">
-            Đơn hàng <span th:text="${order.code}">MP2608040042</span>
-            <span th:class="${order.status.name() == 'CANCELLED'} ? 'status-tag status-tag-danger'
-                           : (${order.status.name() == 'PENDING_APPROVAL'} ? 'status-tag status-tag-muted'
-                           : (${order.status.name() == 'DELIVERED'} ? 'status-tag status-tag-success' : 'status-tag status-tag-info'))"
-                  th:text="${order.status.displayName}">Chờ duyệt</span>
+    <!-- Viet tay thay vi dung fragments/page-header: ten man co them nhan trang thai don ben canh -->
+    <nav class="breadcrumb-trail" aria-label="Đường dẫn">
+        <a th:href="@{/}">Trang chủ</a>
+        <span class="breadcrumb-sep" aria-hidden="true">›</span>
+        <a th:href="@{/orders}">Đơn hàng</a>
+        <span class="breadcrumb-sep" aria-hidden="true">›</span>
+        <b aria-current="page" th:text="${order.code}">MP2608040042</b>
+    </nav>
+
+    <div class="toolbar d-flex justify-content-between align-items-end flex-wrap gap-2">
+        <div class="page-header">
+            <h1 class="page-title">
+                Đơn hàng <span th:text="${order.code}">MP2608040042</span>
+                <span th:class="${order.status.name() == 'CANCELLED'} ? 'status-tag status-tag-danger'
+                               : (${order.status.name() == 'PENDING_APPROVAL'} ? 'status-tag status-tag-muted'
+                               : (${order.status.name() == 'DELIVERED'} ? 'status-tag status-tag-success' : 'status-tag status-tag-info'))"
+                      th:text="${order.status.displayName}">Chờ duyệt</span>
+            </h1>
+            <p class="page-subtitle">Hàng hóa, số tiền phải thu và lịch sử trạng thái của đơn</p>
         </div>
 
         <!--

@@ -7,6 +7,12 @@
 <body>
 
 <div th:fragment="content">
+
+    <div th:replace="~{fragments/page-header :: page-header(
+             sectionLabel = null,
+             sectionPath  = null,
+             title        = 'Phân tuyến',
+             subtitle     = 'Xếp đơn lên xe, tối ưu thứ tự giao và giao tuyến cho tài xế')}"></div>
 <!--
     Bo cuc hai cot: ben trai la cac the lam viec theo dung thu tu thao tac (don cho -> chon xe
     -> ket qua -> tung tuyen), ben phai la ban do dinh tren man hinh khi cuon. Ban do dinh lai

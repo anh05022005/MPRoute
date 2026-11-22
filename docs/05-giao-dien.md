@@ -130,6 +130,19 @@ Menu hiển thị theo vai trò:
 |---|---|
 | Quản trị | Danh mục, Tài khoản, Tham số, Báo cáo |
 | Điều phối | Đơn hàng, Phân tuyến, Theo dõi, Sự cố, Báo cáo |
+
+### Đầu trang
+
+Mọi màn có menu đều mở đầu bằng **dải đường dẫn** nằm sát dưới thanh menu, tràn hết bề ngang,
+nền xám nhạt và kẻ một đường dưới (chữ nhỏ, khúc đầu luôn là *Trang chủ*, khúc cuối viết đủ và
+trùng tên màn). Dưới dải là **tên màn** (`h1.page-title`) và **một dòng mô tả** màn dùng để làm gì
+(`.page-subtitle`, ví dụ *Đơn hàng* — "Quản lý đơn giao, theo dõi trạng thái và công nợ của khách
+hàng"), rồi một **đường kẻ chạy hết chiều ngang** tách đầu trang khỏi nội dung — màn có nút bên
+phải hay không cũng cùng khoảng cách, cùng một đường. Màn danh sách / xem dùng `fragments/page-header.html`, form dùng
+`fragments/form-header.html`, cả hai nhận tham số `subtitle`. Màn có nút bên phải tên màn (Kho,
+Tồn kho, Xử lý sự cố) gọi riêng hai mảnh: `breadcrumb` đặt ngoài, `page-heading` đặt trong
+`.toolbar` cùng với nút (`09` mục A13) — dải đường dẫn nằm trong ô flex thì bị bóp hẹp lại.
+Ngoại lệ: hai màn tài xế trên điện thoại, trang đăng nhập và trang tra cứu công khai `/track`.
 | Tài xế | (không có menu, chỉ một màn hình duy nhất) |
 
 ### Cỡ chữ
@@ -162,7 +175,7 @@ xuống dòng (`text-nowrap`) — "0đ · Chuyển khoản trước" bị ngắt
 
 Mọi form dùng chung một khuôn (`fragments/form-header.html` + lớp `.entry-form`):
 
-- Đầu trang: đường dẫn *Danh mục › Phương tiện › Sửa phương tiện* (khúc cuối viết đủ, trùng tiêu đề), tiêu đề, nút **← Quay lại danh sách** bên phải
+- Đầu trang: đường dẫn *Trang chủ › Danh mục › Phương tiện › Sửa phương tiện* (khúc cuối viết đủ, trùng tiêu đề), tiêu đề, nút **← Quay lại danh sách** bên phải
 - Rộng hết màn hình; ô nhập cao hơn ô lọc trên danh sách, nhãn đậm đặt trên ô
 - Nhãn trên ô nhập in đậm ở **mọi** màn, không riêng form: ô lọc trên danh sách, hộp thoại, màn tài xế, trang đăng nhập (`.form-label`, `.toolbar label`)
 - Ô số có đơn vị dính liền phía sau (`kg`, `m³`, `đ`)
