@@ -29,6 +29,7 @@ public class SystemParameterService {
     public static final String AVERAGE_SPEED = "AVERAGE_SPEED";
     public static final String LOADING_TIME = "LOADING_TIME";
     public static final String DEPARTURE_TIME = "DEPARTURE_TIME";
+    public static final String DEPOT_PREPARATION_TIME = "DEPOT_PREPARATION_TIME";
     public static final String HAVERSINE_FACTOR = "HAVERSINE_FACTOR";
     public static final String OSRM_URL = "OSRM_URL";
     public static final String OSRM_TIMEOUT = "OSRM_TIMEOUT";
@@ -42,7 +43,7 @@ public class SystemParameterService {
 
     /*
      * Thu tu trong danh sach nay chinh la thu tu hien tren man hinh.
-     * Nam tham so dau anh huong THANG toi ket qua thuat toan, xep len tren.
+     * Cac tham so anh huong THANG toi ket qua thuat toan va ETA xep len tren.
      * Gia tri khoi tao lay tu docs/02-co-so-du-lieu.md muc 16.
      */
     private static final List<ParameterDefault> DEFAULTS = List.of(
@@ -52,6 +53,12 @@ public class SystemParameterService {
                     "Thời gian bốc dỡ tại mỗi điểm giao (phút)"),
             new ParameterDefault(DEPARTURE_TIME, "08:00",
                     "Giờ xe xuất phát từ kho, dạng HH:mm"),
+            /*
+             * Chi dung cho tuyen xep TRONG NGAY (RoutingService.plannedDepartureOn). Tuyen xep
+             * truoc mot ngay thi hang da chat tu truoc, xe lan banh dung DEPARTURE_TIME.
+             */
+            new ParameterDefault(DEPOT_PREPARATION_TIME, "30",
+                    "Thời gian chuẩn bị xuất kho khi phân tuyến trong ngày: tài xế ra kho và chất hàng (phút)"),
             /*
              * 1.45 la SO DO DUOC, khong phai so uoc chung. Do ngay 27/08/2026 tren 264 cap
              * diem that dang nam trong bang distance_matrix: lay tong quang duong OSRM chia
@@ -147,6 +154,7 @@ public class SystemParameterService {
             case AVERAGE_SPEED -> validateDecimal(trimmed, 1, 200, "Tốc độ phải là số trong khoảng 1 đến 200 km/h");
             case HAVERSINE_FACTOR -> validateDecimal(trimmed, 1, 3, "Hệ số phải là số trong khoảng 1.0 đến 3.0");
             case LOADING_TIME -> validateInteger(trimmed, 0, 240, "Thời gian bốc dỡ phải là số nguyên từ 0 đến 240 phút");
+            case DEPOT_PREPARATION_TIME -> validateInteger(trimmed, 0, 240, "Thời gian chuẩn bị xuất kho phải là số nguyên từ 0 đến 240 phút");
             case OSRM_TIMEOUT -> validateInteger(trimmed, 1, 120, "Thời gian chờ phải là số nguyên từ 1 đến 120 giây");
             case PAGE_SIZE -> validateInteger(trimmed, 5, 200, "Số dòng mỗi trang phải là số nguyên từ 5 đến 200");
             case LOOKUP_RATE_LIMIT -> validateInteger(trimmed, 1, 1000, "Giới hạn tra cứu phải là số nguyên từ 1 đến 1000");

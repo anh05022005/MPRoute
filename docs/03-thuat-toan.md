@@ -468,7 +468,7 @@ xuất phát của chặng đầu:
 
 | Lúc nào | Điểm xuất phát | `departureTime` | Code |
 |---|---|---|---|
-| Chạy tối ưu, lưu kéo thả | Kho | `DEPARTURE_TIME` của ngày giao; tuyến hôm nay xếp sau giờ đó thì lấy giờ hiện tại | `RoutingService.plannedDepartureOn` |
+| Chạy tối ưu, lưu kéo thả | Kho | `DEPARTURE_TIME` của ngày giao; tuyến hôm nay thì lấy `max(DEPARTURE_TIME, giờ hiện tại + DEPOT_PREPARATION_TIME)` | `RoutingService.plannedDepartureOn` |
 | Tài xế bấm nhận hàng | Kho | Giờ rời kho thật | `RoutingService.recalculate` |
 | Tài xế cập nhật xong một điểm (giao xong, thất bại, hoãn) | **Điểm vừa cập nhật** | Giờ bấm nút | `RoutingService.refreshRemainingEta` |
 | Xử lý sự cố, phương án A (xem trước và áp dụng) | Vị trí sự cố | Giờ hiện tại + thời gian xe cứu hộ chạy từ kho ra | `IncidentSolutionService.rescueArrivalAtIncident`, `assignRescueEtas` |

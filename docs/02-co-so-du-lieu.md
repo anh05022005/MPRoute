@@ -379,6 +379,7 @@ Giá trị khởi tạo:
 | `AVERAGE_SPEED` | `30` | km/h |
 | `LOADING_TIME` | `15` | phút mỗi điểm |
 | `DEPARTURE_TIME` | `08:00` | |
+| `DEPOT_PREPARATION_TIME` | `30` | phút, chỉ dùng cho tuyến xếp trong ngày (`09` mục B11) |
 | `HAVERSINE_FACTOR` | `1.3` | |
 | `OSRM_URL` | `http://localhost:5000` | |
 | `OSRM_TIMEOUT` | `10` | giây |

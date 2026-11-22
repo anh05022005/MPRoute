@@ -580,6 +580,32 @@ Còn lệch, **chưa** sửa: `docs/03` mục 10 tính km phát sinh của phư�
 ghé điểm sự cố để sang hàng**. Code chưa tính đoạn này, tuyến nhận được xếp như thể hàng đã nằm sẵn
 trên xe. Vì vậy km của B đang thấp hơn thực tế, còn km của A thì đã gồm đoạn kho → điểm sự cố.
 
+### B11. Tuyến xếp trong ngày tính như xe lăn bánh ngay lúc bấm phân tuyến
+
+Sau B7, tuyến của hôm nay xếp sau 08:00 lấy **giờ bấm phân tuyến** làm giờ rời kho. Hai mốc đó
+không cùng nghĩa. `DEPARTURE_TIME` là giờ xe **lăn bánh**, khi hàng đã chất xong từ trước. Còn lúc
+bấm phân tuyến thì trên xe chưa có gì: tài xế còn phải nhận thông báo, ra kho rồi chất hàng. Xếp
+lúc 14:00 mà điểm đầu cách kho 6 km thì ETA ra 14:12, trong khi 14:12 xe còn đang chất hàng.
+
+Sửa (22/11/2026): thêm tham số `DEPOT_PREPARATION_TIME`, mặc định 30 phút. Tuyến của hôm nay
+lấy `max(DEPARTURE_TIME, giờ hiện tại + DEPOT_PREPARATION_TIME)`. Tuyến của các ngày sau giữ
+nguyên `DEPARTURE_TIME`, vì hàng chất từ trước và đúng 08:00 xe chạy.
+
+- Lấy `max` chứ không chỉ cộng thêm khi đã qua 08:00: xếp lúc 07:50 thì đến 08:00 chỉ còn 10
+  phút, không đủ chất hàng, nên giờ lăn bánh là 08:20. Xếp lúc 06:00 thì vẫn là 08:00.
+- Không dùng lại `LOADING_TIME`. Tham số đó là thời gian dỡ vài thùng ở **một điểm giao**, còn
+  chất cả xe ở kho là việc khác. Gộp làm một thì chỉnh cho đúng cái này lại làm sai cái kia.
+- Chuyến thứ hai không cần ước lượng giờ xe về. Xe còn tuyến chưa xong thì không vào được phân
+  tuyến (`VehicleService.findSchedulableOn`), nên lúc bấm thì xe chắc chắn đang ở kho.
+
+Công thức ETA (CBR-13) không đổi, `EtaCalculator` không đổi, chỉ đổi mốc xuất phát. Màn kéo thả
+lấy mốc xem trước từ cùng hàm `plannedDepartureOn`, nên số xem trước và số lưu vẫn khớp nhau. Khi
+tài xế bấm nhận hàng thì vẫn tính lại từ giờ rời kho thật như B7: lúc đó hàng đã lên xe nên
+không cộng thêm gì.
+
+Chưa sửa: chốt kế hoạch không tính lại ETA, nên email gửi khách mang mốc của lần bấm phân tuyến
+hoặc lần lưu kéo thả gần nhất, chứ không phải mốc lúc bấm chốt.
+
 ## C. Chi tiết kỹ thuật phát sinh khi code thật
 
 Những thứ đặc tả viết trên giấy không thể biết trước, chỉ lộ ra khi chạy.

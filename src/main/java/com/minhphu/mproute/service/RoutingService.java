@@ -572,17 +572,30 @@ public class RoutingService {
     /**
      * Gio xe du kien roi kho cua mot ngay giao, dung lam moc tinh ETA cho tuyen chua xuat phat.
      *
-     * Binh thuong la tham so DEPARTURE_TIME. Rieng tuyen cua HOM NAY ma xep sau gio do (don
-     * phat sinh trong ngay, chuyen thu hai cua tai xe) thi xe som nhat cung chi di duoc tu bay
-     * gio — lay 08:00 thi email bao khach mot gio da troi qua.
+     * Tuyen cua NGAY SAU: dung tham so DEPARTURE_TIME. Gio do la gio xe LAN BANH — hang da chat
+     * len tu truoc (tai xe co mat som hon de chat), nen khong cong them gi.
+     *
+     * Tuyen cua HOM NAY (don phat sinh trong ngay, chuyen thu hai cua tai xe): luc bam phan tuyen
+     * tren xe chua co gi. Tai xe con phai nhan thong bao, ra kho, chat hang roi moi chay, nen gio
+     * lan banh som nhat la bay gio + DEPOT_PREPARATION_TIME. Truoc day lay dung gio bam, ETA diem
+     * dau som hon thuc te dung bang khoang chuan bi do (docs/09 muc B11).
+     *
+     * Lay MAX voi DEPARTURE_TIME chu khong chi cong khi da qua gio do: xep luc 07:50 thi 08:00 chi
+     * con 10 phut, khong du chat hang, xe som nhat lan banh luc 08:20. Xep luc 06:00 thi van 08:00.
+     *
+     * Chuyen thu hai khong can uoc luong gio xe ve: xe con tuyen chua xong thi khong vao duoc phan
+     * tuyen (VehicleService.findSchedulableOn), nen luc bam xe chac chan dang o kho.
      */
     public LocalDateTime plannedDepartureOn(LocalDate deliveryDate) {
         LocalDateTime fromParameter = LocalDateTime.of(deliveryDate, departureTime());
         LocalDateTime now = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES);
-        if (deliveryDate.equals(now.toLocalDate()) && now.isAfter(fromParameter)) {
-            return now;
+        if (!deliveryDate.equals(now.toLocalDate())) {
+            return fromParameter;
         }
-        return fromParameter;
+
+        int preparationMinutes = systemParameterService.getInt(SystemParameterService.DEPOT_PREPARATION_TIME);
+        LocalDateTime earliestDeparture = now.plusMinutes(preparationMinutes);
+        return earliestDeparture.isAfter(fromParameter) ? earliestDeparture : fromParameter;
     }
 
     /** Gio xe roi kho, tham so DEPARTURE_TIME dang HH:mm. */
