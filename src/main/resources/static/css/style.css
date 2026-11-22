@@ -144,6 +144,16 @@ fieldset:disabled .btn {
   border-color: var(--blue-500);
   box-shadow: none;
 }
+/* Chu goi y trong o trong phai nhat han han chu that. Mau mac dinh cua Bootstrap gan
+   bang chu thuong nen o "SP001", "Bong tay trang" trong nhu da nhap san du lieu.
+   Ap cho moi input / textarea (ca o tren man tai xe khong dung .form-control). Phai ghi
+   ca .form-control::placeholder: Bootstrap dat mau o bo chon do, cu the hon input::placeholder */
+input::placeholder,
+textarea::placeholder,
+.form-control::placeholder {
+  color: #B4BDC7;
+  opacity: 1;
+}
 /* Nhan tren o nhap in dam o MOI man — form danh muc, o loc tren danh sach, hop thoai,
    man tai xe — de mat nhan ra ngay o nao hoi gi. Truoc day chi form them / sua in dam,
    o loc va hop thoai thi chu xam mong nen hai kieu nhan lan lon tren cung mot ung dung */
