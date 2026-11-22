@@ -44,3 +44,6 @@ cp.txt
 
 # Thu muc nhap: script dung mot lan, ket qua trung gian. Khong phai code cua he thong.
 .work/
+
+# File tam o thu muc goc (log chay thu, SQL seed thu). Khong phai code cua he thong.
+scratch_*
