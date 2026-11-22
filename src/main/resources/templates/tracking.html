@@ -7,10 +7,18 @@
 
 <div th:fragment="content">
 
-    <form class="toolbar" method="get" th:action="@{/tracking}">
-        <label for="date">Ngày giao</label>
-        <input type="date" id="date" name="date" class="form-control"
-               th:value="${date}">
+    <div th:replace="~{fragments/page-header :: page-header(
+             sectionLabel = null,
+             sectionPath  = null,
+             title        = 'Theo dõi',
+             subtitle     = 'Tiến độ từng tuyến trong ngày: điểm đã giao, giờ dự kiến và giờ thực tế')}"></div>
+
+    <form class="toolbar d-flex align-items-end gap-2" method="get" th:action="@{/tracking}">
+        <div>
+            <label for="date" class="form-label mb-1">Ngày giao</label>
+            <input type="date" id="date" name="date" class="form-control"
+                   style="width: 195px;" th:value="${date}">
+        </div>
         <button type="submit" class="btn btn-primary">Xem</button>
     </form>
 
@@ -24,118 +32,123 @@
         </div>
     </div>
 
-    <th:block th:unless="${board.routes.isEmpty()}">
+    <!-- Bang trai liet ke tuyen, bang phai la chi tiet cua MOT tuyen dang chon: dieu phoi goi
+         dien cho TAI XE, nen nhin cot trai la biet tuyen nao dang co chuyen, bam vao la thay
+         ngay tung diem cua tuyen do. Tuyen chon lay tu ?route=... (de F5 van o dung tuyen),
+         khong co hoac sai ma thi lay tuyen dau tien -->
+    <div th:unless="${board.routes.isEmpty()}" class="tracking-layout"
+         th:with="requested=${param.route != null ? param.route[0] : null},
+                  selectedCode=${requested != null and #lists.contains(board.routes.![code], requested)
+                                 ? requested : board.routes[0].code}">
 
-        <div class="section-label">Tổng hợp cả ngày</div>
-
-        <div class="panel">
-            <div class="metric-row five-up">
-                <div>
-                    <div class="metric-label">Số tuyến</div>
-                    <div class="metric-value" th:text="${board.totals.routeCount}">3</div>
-                </div>
-                <div>
-                    <div class="metric-label">Điểm dừng</div>
-                    <div class="metric-value" th:text="${board.totals.stopCount}">14</div>
-                </div>
-                <div>
-                    <div class="metric-label">Đã giao</div>
-                    <div class="metric-value" th:text="${board.totals.delivered}">11</div>
-                </div>
-                <div>
-                    <div class="metric-label">Thất bại · hoãn</div>
-                    <div class="metric-value"
-                         th:text="${board.totals.failed} + ' · ' + ${board.totals.postponed}">1 · 0</div>
-                </div>
-                <div>
-                    <div class="metric-label">Còn chờ</div>
-                    <div class="metric-value" th:text="${board.totals.pending}">2</div>
-                </div>
-            </div>
-
-            <div class="share-bar mt-3">
-                <div class="share-bar-fill share-bar-fill-done"
-                     th:style="'width: ' + ${board.totals.percentHandled} + '%'"></div>
-            </div>
-            <div class="small text-sub mt-2"
-                 th:text="'Đã xử lý ' + ${board.totals.handled} + '/' + ${board.totals.stopCount}
-                          + ' điểm (' + ${#numbers.formatDecimal(board.totals.percentHandled, 1, 'POINT', 1, 'COMMA')} + '%)'">
-                Đã xử lý 12/14 điểm (85,7%)
-            </div>
-        </div>
-
-        <!-- Mot bang rieng cho tung tuyen thay vi mot bang gop: dieu phoi goi dien cho TAI XE,
-             nen thong tin phai gom theo tuyen de nhin mot cai la biet goi ai -->
-        <div th:each="route : ${board.routes}">
-
-            <div class="section-label">
-                <strong th:text="${route.code}">TT26092001</strong>
-                · <span th:text="${route.vehiclePlate}">29H-123.45</span>
-                · <span th:text="${route.driverName != null} ? ${route.driverName} : 'Chưa gán tài xế'">Nguyễn Văn Hùng</span>
-                · <span th:text="${#numbers.formatDecimal(route.totalDistanceKm, 1, 'POINT', 1, 'COMMA')} + ' km'">32,5 km</span>
-                <span th:if="${route.departedAt != null}"
-                      th:text="'· xuất phát ' + ${#temporals.format(route.departedAt, 'HH:mm')}">· xuất phát 07:45</span>
-                <span class="status-tag"
-                      th:classappend="${route.status.name() == 'COMPLETED'} ? 'status-tag-success'
-                                    : (${route.status.name() == 'INCIDENT'} ? 'status-tag-danger'
-                                    : (${route.status.name() == 'CONFIRMED'} ? 'status-tag-muted' : 'status-tag-info'))"
-                      th:text="${route.status.displayName}">Đang chạy</span>
-            </div>
-
-            <div class="share-bar mb-2">
-                <div class="share-bar-fill share-bar-fill-done"
-                     th:style="'width: ' + ${route.percentHandled} + '%'"></div>
-            </div>
-
-            <table class="table table-striped align-middle mb-4">
+        <div>
+            <table class="table align-middle mb-0 tracking-route-table">
                 <thead>
                 <tr>
-                    <th style="width: 44px;">#</th>
-                    <th style="width: 130px;">Đơn</th>
-                    <th>Khách hàng</th>
-                    <th style="width: 78px;">ETA</th>
-                    <th style="width: 78px;">Thực tế</th>
-                    <th style="width: 120px;">Tiền thu</th>
-                    <th style="width: 150px;">Trạng thái</th>
+                    <th>Tuyến</th>
+                    <th class="num" style="width: 92px;">Đã xử lý</th>
+                    <th style="width: 120px;">Trạng thái</th>
                 </tr>
                 </thead>
                 <tbody>
-                <tr th:each="stop : ${route.stops}">
-                    <td th:text="${stop.sequence}">1</td>
-                    <td th:text="${stop.orderCode}">DH26092001</td>
+                <tr th:each="route : ${board.routes}"
+                    th:attr="data-route=${route.code}"
+                    th:classappend="${route.code == selectedCode} ? 'is-selected'">
                     <td>
-                        <div th:text="${stop.customerName}">Tạp hóa Minh Anh</div>
-                        <div class="small text-sub" th:text="${stop.address}">24 Láng Hạ, Đống Đa</div>
+                        <a th:href="@{/tracking(date=${date}, route=${route.code})}"
+                           th:aria-current="${route.code == selectedCode} ? 'true'"
+                           th:text="${route.code}">TT26092001</a>
+                        <div class="small text-sub"
+                             th:text="${route.driverName != null} ? ${route.driverName} : 'Chưa gán tài xế'">Nguyễn Văn Hùng</div>
                     </td>
-                    <td th:text="${stop.estimatedArrival != null}
-                                 ? ${#temporals.format(stop.estimatedArrival, 'HH:mm')} : '—'">08:12</td>
-                    <td th:text="${stop.actualArrival != null}
-                                 ? ${#temporals.format(stop.actualArrival, 'HH:mm')} : '—'">08:20</td>
-                    <!-- Tien phai thu in dam khi lon hon 0, giong man hinh tai xe: day la con so
-                         dieu phoi doi chieu cuoi ngay khi tai xe nop tien -->
-                    <td>
-                        <strong th:if="${stop.amountToCollect.signum() > 0}"
-                                th:text="${#numbers.formatInteger(stop.amountToCollect, 0, 'POINT')} + 'đ'">1.440.000đ</strong>
-                        <span th:unless="${stop.amountToCollect.signum() > 0}" class="text-sub">—</span>
-                    </td>
+                    <!-- "Da xu ly" dem ca giao duoc, that bai va hoan: diem nao tai xe da den
+                         va xu ly xong thi khong con cho nua (xem TrackingBoard.Totals) -->
+                    <td class="num" th:text="${route.handled} + '/' + ${route.stopCount}">3/4</td>
                     <td>
                         <span class="status-tag"
-                              th:classappend="${stop.status.name() == 'DELIVERED'} ? 'status-tag-success'
-                                            : (${stop.status.name() == 'FAILED'} ? 'status-tag-danger'
-                                            : (${stop.status.name() == 'POSTPONED'} ? 'status-tag-warning'
-                                            : (${stop.status.name() == 'PENDING'} ? 'status-tag-muted' : 'status-tag-info')))"
-                              th:text="${stop.status.displayName}">Đã giao</span>
-                        <div class="small text-sub" th:if="${stop.failureReason != null}"
-                             th:text="${stop.failureReason}">Khách không có mặt</div>
+                              th:classappend="${route.status.name() == 'COMPLETED'} ? 'status-tag-success'
+                                            : (${route.status.name() == 'INCIDENT'} ? 'status-tag-danger'
+                                            : (${route.status.name() == 'CONFIRMED'} ? 'status-tag-muted' : 'status-tag-info'))"
+                              th:text="${route.status.displayName}">Đang chạy</span>
                     </td>
                 </tr>
                 </tbody>
+                <tfoot>
+                <tr>
+                    <th th:text="'Tổng (' + ${board.totals.routeCount} + ' tuyến)'">Tổng (5 tuyến)</th>
+                    <th class="num" th:text="${board.totals.handled} + '/' + ${board.totals.stopCount}">3/14</th>
+                    <th></th>
+                </tr>
+                </tfoot>
             </table>
-
         </div>
 
-    </th:block>
+        <div>
+            <!-- Ve san chi tiet cua moi tuyen, chi hien tuyen dang chon: tracking-board.js doi
+                 tuyen ngay khi bam ma khong phai tai lai trang -->
+            <section th:each="route : ${board.routes}" class="tracking-route-detail"
+                     th:attr="data-route=${route.code}"
+                     th:hidden="${route.code != selectedCode}">
 
+                <h2 class="h5 mb-3">
+                    Tuyến <span th:text="${route.code}">TT26092001</span>
+                    — <span th:text="${route.vehiclePlate}">29H-123.45</span>
+                </h2>
+
+                <div class="table-responsive">
+                <table class="table table-striped align-middle mb-0">
+                    <thead>
+                    <tr>
+                        <th class="text-center" style="width: 64px;">STT</th>
+                        <th style="width: 150px;">Mã đơn</th>
+                        <th>Khách hàng</th>
+                        <th style="width: 100px;">Dự kiến</th>
+                        <th style="width: 100px;">Thực tế</th>
+                        <th class="num" style="width: 140px;">Phải thu</th>
+                        <th style="width: 170px;">Trạng thái</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="stop : ${route.stops}">
+                        <td class="text-center" th:text="${stop.sequence}">1</td>
+                        <td th:text="${stop.orderCode}">MP2609200001</td>
+                        <td>
+                            <div th:text="${stop.customerName}">Tạp hóa Minh Anh</div>
+                            <div class="small text-sub" th:text="${stop.address}">24 Láng Hạ, Đống Đa</div>
+                        </td>
+                        <td th:text="${stop.estimatedArrival != null}
+                                     ? ${#temporals.format(stop.estimatedArrival, 'HH:mm')} : '—'">08:12</td>
+                        <td th:text="${stop.actualArrival != null}
+                                     ? ${#temporals.format(stop.actualArrival, 'HH:mm')} : '—'">08:20</td>
+                        <!-- Tien phai thu in dam khi lon hon 0, giong man hinh tai xe: day la con so
+                             dieu phoi doi chieu cuoi ngay khi tai xe nop tien -->
+                        <td class="num">
+                            <strong th:if="${stop.amountToCollect.signum() > 0}"
+                                    th:text="${#numbers.formatInteger(stop.amountToCollect, 0, 'POINT')} + 'đ'">1.440.000đ</strong>
+                            <span th:unless="${stop.amountToCollect.signum() > 0}" class="text-sub">—</span>
+                        </td>
+                        <td>
+                            <span class="status-tag"
+                                  th:classappend="${stop.status.name() == 'DELIVERED'} ? 'status-tag-success'
+                                                : (${stop.status.name() == 'FAILED'} ? 'status-tag-danger'
+                                                : (${stop.status.name() == 'POSTPONED'} ? 'status-tag-warning'
+                                                : (${stop.status.name() == 'PENDING'} ? 'status-tag-muted' : 'status-tag-info')))"
+                                  th:text="${stop.status.displayName}">Đã giao</span>
+                            <div class="small text-sub mt-1" th:if="${stop.failureReason != null}"
+                                 th:text="${stop.failureReason}">Khách không có mặt</div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+                </div>
+
+            </section>
+        </div>
+
+    </div>
+
+    <!-- Controller cua trang nay khong dat co nap JS rieng, nen tu nap o day (defer: chay sau khi doc xong trang) -->
+    <script th:src="@{/js/tracking-board.js}" defer></script>
 </div>
 
 </body>

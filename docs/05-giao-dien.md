@@ -272,30 +272,29 @@ tuyến nháp nào.
 
 ## SCR-10 — Màn hình theo dõi tiến độ giao
 
-Điều phối chọn ngày, xem từng tuyến đã chốt trong ngày đó.
+Điều phối chọn ngày, bấm một tuyến ở bảng trái để xem chi tiết tuyến đó ở bên phải.
 
 ```
-┌────────────────────────────────────────────────────────────┐
-│ Ngay giao [20/09/2026]  [Xem]                              │
-├────────────────────────────────────────────────────────────┤
-│ TONG HOP CA NGAY                                           │
-│  So tuyen  Diem dung  Da giao  That bai·hoan  Con cho      │
-│     2         13        12         1·0           0        │
-│  ████████████████████████████████████████████ 13/13 (100%) │
-├────────────────────────────────────────────────────────────┤
-│ TT26091101 · 29H-123.45 · Nguyen Van Hung · 24,9 km        │
-│ · xuat phat 07:45                          [Hoan thanh]    │
-│  ██████████████████████████████████████████████████████    │
-│  # │ Don        │ Khach          │ ETA  │ That │ Tien thu │
-│  1 │ DH26091101 │ Tap hoa Minh Anh│08:12│08:20 │ 8.220.000d│
-│  2 │ DH26091102 │ Sieu thi Hong Ha│08:35│08:41 │     —     │
-└────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────────┐
+│ Trang chu › Theo doi                                                     │
+│ Theo doi                                                                 │
+│ Ngay giao [21/11/2026] [Xem]                                             │
+├────────────────────────────┬─────────────────────────────────────────────┤
+│ Tuyen      │Da xu ly│Trang │ Tuyen TT26112112 — 29H-123.45               │
+│▌TT26112112 │  3/4   │Su co │ STT│Ma don│Khach   │Du kien│Thuc te│Phai thu│
+│ Nguyen V.H │        │      │  1 │MP... │Van Xuan│ 08:12 │ 08:20 │11.400k │
+│ TT26112113 │  0/2   │Da chot│ ...                                        │
+│ Tong (5 tuyen) 3/14 │      │                                             │
+└────────────────────────────┴─────────────────────────────────────────────┘
 ```
+
+Tuyến đang chọn nằm trên địa chỉ (`?route=...`), F5 vẫn ở đúng tuyến. Đổi tuyến không tải lại
+trang (`js/tracking-board.js`); JavaScript lỗi thì mã tuyến vẫn là link thật.
 
 **Tuyến `DRAFT` và `CANCELLED` không hiện.** Màn hình này theo dõi việc đang chạy; bản nháp
 chưa chốt thì chưa ai giao, đưa vào chỉ làm tiến độ cả ngày bị kéo xuống sai.
 
-Thanh tiến độ đếm **điểm đã xử lý**, gồm cả giao thất bại và hoãn — một điểm giao thất bại vẫn
+Cột "Đã xử lý" đếm **điểm đã xử lý**, gồm cả giao thất bại và hoãn — một điểm giao thất bại vẫn
 là điểm tài xế đã đến và đã xử lý xong, không còn chờ ai. Con số "Đã giao" đếm riêng các điểm
 thành công. Hai con số này khác nhau, đọc lẫn là hiểu sai màn hình.
 

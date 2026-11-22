@@ -1584,6 +1584,28 @@ input.driver-input-minutes { width: 88px; height: 44px; text-align: center; font
 .timeline .stepper-line { width: 2px; flex: 1; min-height: 26px; background: var(--border); }
 .timeline .stepper-line.is-done { background: #9FE1CB; }
 
+/* SCR-10 theo doi cua dieu phoi: danh sach tuyen ben trai, chi tiet mot tuyen ben phai.
+   Cot trai co dinh do rong vi chi co ma tuyen, ten tai xe va mot nhan trang thai; phan con
+   lai de het cho bang diem dung vi bang do nhieu cot hon */
+.tracking-layout {
+  display: grid;
+  grid-template-columns: 440px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+/* Duoi 1200px cot trai 440px chiem gan nua man, bang diem dung bi ep vo chu tung dong:
+   xep chong danh sach len tren, chi tiet xuong duoi */
+@media (max-width: 1199px) {
+  .tracking-layout { grid-template-columns: 1fr; }
+}
+.tracking-route-table > tbody > tr { cursor: pointer; }
+.tracking-route-table a { color: var(--blue-500); text-decoration: none; }
+.tracking-route-table a:hover { text-decoration: underline; }
+.tracking-route-table > tbody > tr:hover > * { background-color: var(--blue-50); }
+/* Dat sau :hover de dong dang chon khong nhat mau khi re chuot qua */
+.tracking-route-table > tbody > tr.is-selected > * { background-color: var(--blue-100); }
+.tracking-route-table > tfoot > tr > th { background-color: var(--surface-header); }
+
 /* ============ Reports: RPT-03 line chart ============ */
 
 /* Drawn as inline SVG with the coordinates worked out in ReportService, so the

@@ -321,6 +321,22 @@ tự xin đổi ngày thì không phải lỗi hết chỗ của công ty.
 bị lỡ một lần thì lần sau phải được giữ trước, bất kể ở gần hay xa. Muốn vậy, khoảng chênh
 tiền phạt phải lớn hơn mọi chênh lệch số km, nếu không bộ giải vẫn đổi khách xa lấy khách gần.
 
+### A13. Màn Theo dõi chia hai cột, mọi màn có tên màn và đường dẫn
+
+**Vấn đề.** Màn Theo dõi xếp bảng của mọi tuyến chồng lên nhau, ngày có năm tuyến thì phải cuộn
+dài mới thấy tuyến cần tìm. Ngoài ra chỉ form thêm / sửa có tên màn và đường dẫn, các màn danh
+sách thì không, nên chuyển màn không biết mình đang ở đâu.
+
+**Đã đổi (22/11/2026).**
+- Màn Theo dõi: bảng tuyến bên trái (mã tuyến, tài xế, đã xử lý, trạng thái, dòng tổng), chi tiết
+  **một** tuyến đang chọn bên phải. Bỏ khối "Tổng hợp cả ngày" và các thanh tiến độ — dòng tổng
+  của bảng trái đã cho con số đó
+- Mọi màn có menu đều có **đường dẫn và tên màn** ở đầu trang (`fragments/page-header.html`),
+  trừ hai màn tài xế trên điện thoại, trang đăng nhập và trang tra cứu công khai
+
+**Đã thử rồi bỏ.** Gộp danh sách sự cố vào màn Theo dõi và bỏ mục menu *Sự cố*. Làm xong, dùng
+thử thấy không ổn nên trả lại như cũ: *Sự cố* vẫn là mục menu và màn hình riêng.
+
 ---
 
 ## B. Sửa lỗi logic tìm ra khi rà soát đặc tả
