@@ -36,10 +36,15 @@
         -->
         <div class="d-flex gap-2 align-items-center" sec:authorize="hasRole('DISPATCHER')">
 
-            <!-- BR02-09: chi don dang cho duyet moi co nut nay -->
-            <form th:if="${order.status.name() == 'PENDING_APPROVAL'}"
-                  th:action="@{/orders/{id}/approve(id=${order.id})}" method="post" class="m-0">
-                <button type="submit" class="btn btn-sm btn-primary">Duyệt đơn</button>
+            <!-- BR02-09: chi don dang cho duyet moi bam duoc. Cac trang thai khac van de nut
+                 nhung khoa lai: nut bien mat ngay sau khi bam lam nguoi dung tuong trang bi loi,
+                 de nguyen cho cu ma xam di thi nhin la biet don da qua buoc duyet.
+                 Server van kiem trang thai lan nua trong OrderController (CBR-15) -->
+            <form th:action="@{/orders/{id}/approve(id=${order.id})}" method="post" class="m-0">
+                <button type="submit" class="btn btn-sm btn-primary"
+                        th:disabled="${order.status.name() != 'PENDING_APPROVAL'}"
+                        th:title="${order.status.name() != 'PENDING_APPROVAL'}
+                                  ? 'Đơn ở trạng thái ' + ${order.status.displayName} + ' — không duyệt được nữa'">Duyệt đơn</button>
             </form>
 
             <a th:if="${canEditOrCancel}" th:href="@{/orders/{id}/edit(id=${order.id})}"
@@ -48,12 +53,13 @@
             <button th:if="${canEditOrCancel}" type="button" class="btn btn-sm btn-outline-danger"
                     data-bs-toggle="collapse" data-bs-target="#cancel-order-block">Hủy đơn</button>
 
-            <!-- Noi ro trang thai dang can chu khong noi chung chung "khong sua duoc":
-                 don da huy va don da phan tuyen deu roi vao nhanh nay nhung ly do khac nhau -->
-            <span th:unless="${canEditOrCancel}" class="text-sub small"
-                  th:text="'Đơn ở trạng thái ' + ${order.status.displayName} + ' — không sửa/hủy được'">
-                Đơn ở trạng thái này — không sửa/hủy được
-            </span>
+            <!-- Het sua/huy duoc thi van de hai nut nhung khoa xam, cung ly do voi nut Duyet don
+                 o tren. Re chuot vao nut thi noi ro trang thai dang can: don da huy va don da
+                 phan tuyen deu roi vao nhanh nay nhung ly do khac nhau -->
+            <button th:unless="${canEditOrCancel}" type="button" class="btn btn-sm btn-outline-secondary" disabled
+                    th:title="'Đơn ở trạng thái ' + ${order.status.displayName} + ', không sửa được nữa'">Sửa đơn</button>
+            <button th:unless="${canEditOrCancel}" type="button" class="btn btn-sm btn-outline-danger" disabled
+                    th:title="'Đơn ở trạng thái ' + ${order.status.displayName} + ', không hủy được nữa'">Hủy đơn</button>
 
             <a th:href="@{/orders}" class="btn btn-sm btn-outline-secondary">← Về danh sách đơn</a>
         </div>
@@ -83,7 +89,7 @@
                     Lý do hủy <span class="text-danger">*</span>
                 </label>
                 <input type="text" id="cancelReason" name="cancelReason"
-                       class="form-control form-control-sm" maxlength="500" required
+                       class="form-control form-control-sm" maxlength="50" required
                        placeholder="Khách báo hoãn sang tuần sau">
             </div>
             <button type="submit" class="btn btn-sm btn-outline-danger">Xác nhận hủy đơn</button>
@@ -133,15 +139,6 @@
                 <tr th:if="${order.cancelReason != null}">
                     <th>Lý do hủy</th>
                     <td th:text="${order.cancelReason}">Khách báo hoãn sang tuần sau</td>
-                </tr>
-                <tr>
-                    <th>Người tạo</th>
-                    <td>
-                        <span th:if="${order.createdBy != null}" th:text="${order.createdBy.fullName}">Điều phối</span>
-                        <span th:unless="${order.createdBy != null}" class="text-sub">—</span>
-                        <span class="text-sub small"
-                              th:text="'· ' + ${#temporals.format(order.createdAt, 'HH:mm dd/MM/yyyy')}">· 09:15 03/08/2026</span>
-                    </td>
                 </tr>
                 </tbody>
             </table>
