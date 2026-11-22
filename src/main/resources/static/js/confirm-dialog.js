@@ -12,6 +12,12 @@
  *             data-confirm-variant="warning"         warning | success | danger | primary
  *             data-confirm-cancel="Khong huy">        chu tren nut huy, mac dinh "Huy"
  *
+ * Can noi dung nhieu dong (bang liet ke thay doi, nhu man xu ly su co) thi them
+ *             data-confirm-details="id-cua-template"
+ * tro toi mot <template> dat san trong trang: noi dung template duoc chep vao hop thay cho
+ * data-confirm-message. O nao trong template co data-confirm-field="ten-o" thi duoc dien bang
+ * gia tri dang chon cua o cung ten trong form (vi du ten tai xe trong o chon).
+ *
  * Form nao khong co data-confirm-message thi gui di binh thuong, file nay khong dung toi.
  */
 (function () {
@@ -54,6 +60,30 @@
         });
     }
 
+    // Chu hien thi cua mot o trong form: o chon thi lay chu cua dong dang chon, khong lay id
+    function displayValueOf(field) {
+        if (!field) {
+            return '';
+        }
+        if (field instanceof HTMLSelectElement) {
+            var selected = field.options[field.selectedIndex];
+            return selected ? selected.text : '';
+        }
+        return field.value || '';
+    }
+
+    /*
+     * Template do Thymeleaf dung san tu du lieu may chu (th:text da escape), nen chep nguyen
+     * cum node vao hop la an toan. Gia tri lay tu form thi van gan bang textContent.
+     */
+    function renderDetails(template, form) {
+        messageEl.textContent = '';
+        messageEl.appendChild(template.content.cloneNode(true));
+        messageEl.querySelectorAll('[data-confirm-field]').forEach(function (target) {
+            target.textContent = displayValueOf(form.elements[target.dataset.confirmField]);
+        });
+    }
+
     // Bat su kien submit o muc document nen form nao tren trang cung duoc, ke ca form
     // nam trong khoi an hien (vi du khoi nhap ly do huy don)
     document.addEventListener('submit', function (event) {
@@ -72,7 +102,13 @@
         pendingSubmitter = event.submitter || null;
 
         titleEl.textContent = form.dataset.confirmTitle || 'Xác nhận';
-        renderMessage(form.dataset.confirmMessage, form.dataset.confirmSubject);
+        var detailsTemplate = form.dataset.confirmDetails
+            ? document.getElementById(form.dataset.confirmDetails) : null;
+        if (detailsTemplate instanceof HTMLTemplateElement) {
+            renderDetails(detailsTemplate, form);
+        } else {
+            renderMessage(form.dataset.confirmMessage, form.dataset.confirmSubject);
+        }
         okButton.textContent = form.dataset.confirmButton || 'Đồng ý';
         okButton.className = 'btn ' + (BUTTON_CLASSES[form.dataset.confirmVariant] || 'btn-primary');
         cancelButton.textContent = form.dataset.confirmCancel || 'Hủy';

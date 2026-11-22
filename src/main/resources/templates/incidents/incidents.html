@@ -1,97 +1,163 @@
 <!DOCTYPE html>
-<!-- Danh sach su co. Cai dang cho xu ly len dau vi do la thu can lam ngay (CN-06-06). -->
+<!--
+    Danh sach su co (CN-06-06): mot bang co loc, giong man Don hang. Cai dang cho xu ly len
+    dau vi do la thu can lam ngay, trong moi nhom xep moi nhat truoc.
+
+    Loc va phan trang chay tren trinh duyet (js/incident-list.js): IncidentController da dua
+    san toan bo su co (hai danh sach cho / da xu ly) va khong nhan tham so loc, nen man nay
+    chi doi giao dien, khong them gi vao controller. So su co moi thang chi vai chuc dong nen
+    nap het mot lan khong nang. Bo loc van ghi len dia chi (?status=...&fromDate=...) de tai
+    lai trang hay bam quay lai khong mat dieu kien loc.
+-->
 <html lang="vi"
       xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       th:replace="~{layout :: main('Sự cố', ~{::content})}">
 <body>
 
 <div th:fragment="content">
 
-    <div class="section-label">Sự cố đang chờ xử lý</div>
+    <div th:replace="~{fragments/page-header :: page-header(
+             sectionLabel = null,
+             sectionPath  = null,
+             title        = 'Sự cố',
+             subtitle     = 'Sự cố tài xế báo trên đường, đang chờ xử lý và đã xử lý')}"></div>
 
-    <div th:if="${pendingIncidents.isEmpty()}" class="panel mb-4">
-        <div class="text-sub small">
-            Không có sự cố nào đang chờ. Tài xế báo sự cố từ màn hình của họ, và sự cố mức
-            <strong>Vẫn tiếp tục được</strong> thì hệ thống tự xử lý, không hiện ở đây.
+    <!-- Gia tri ban dau cua o loc doc thang tu dia chi (param), controller khong dua vao -->
+    <form th:action="@{/incidents}" method="get" id="incident-filter-form"
+          class="toolbar d-flex align-items-end gap-2 flex-wrap">
+        <div>
+            <label for="status" class="form-label mb-1 small">Trạng thái</label>
+            <select id="status" name="status" class="form-select form-select-sm" style="width: 160px;">
+                <option value="">Tất cả</option>
+                <option value="PENDING" th:selected="${param.status != null and param.status[0] == 'PENDING'}">Chờ xử lý</option>
+                <option value="RESOLVED" th:selected="${param.status != null and param.status[0] == 'RESOLVED'}">Đã xử lý</option>
+            </select>
         </div>
-    </div>
+        <div>
+            <label for="fromDate" class="form-label mb-1 small">Từ ngày</label>
+            <input type="date" id="fromDate" name="fromDate" class="form-control form-control-sm"
+                   style="width: 160px;" th:value="${param.fromDate != null} ? ${param.fromDate[0]} : ''">
+        </div>
+        <div>
+            <label for="toDate" class="form-label mb-1 small">Đến ngày</label>
+            <input type="date" id="toDate" name="toDate" class="form-control form-control-sm"
+                   style="width: 160px;" th:value="${param.toDate != null} ? ${param.toDate[0]} : ''">
+        </div>
+        <div>
+            <label for="type" class="form-label mb-1 small">Loại sự cố</label>
+            <select id="type" name="type" class="form-select form-select-sm" style="width: 160px;">
+                <option value="">Tất cả</option>
+                <option th:each="incidentType : ${T(com.minhphu.mproute.entity.enums.IncidentType).values()}"
+                        th:value="${incidentType}" th:text="${incidentType.displayName}"
+                        th:selected="${param.type != null and param.type[0] == incidentType.name()}">Xe hỏng</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-sm btn-primary">Lọc</button>
+        <a th:href="@{/incidents}" class="btn btn-sm btn-outline-secondary">Bỏ lọc</a>
+    </form>
 
-    <table class="table table-striped align-middle mb-4" th:unless="${pendingIncidents.isEmpty()}">
+    <table class="table table-striped align-middle mb-2">
         <thead>
         <tr>
-            <th style="width: 150px;">Thời điểm</th>
-            <th style="width: 130px;">Tuyến</th>
-            <th>Loại · mức độ</th>
+            <th style="width: 140px;">Thời điểm</th>
+            <th style="width: 120px;">Tuyến</th>
+            <th style="width: 110px;">Xe</th>
             <th>Tài xế</th>
-            <th style="width: 110px;"></th>
+            <th>Loại sự cố</th>
+            <th style="width: 150px;">Mức độ</th>
+            <th style="width: 110px;">Trạng thái</th>
+            <th>Cách xử lý</th>
+            <th class="num" style="width: 110px;">Km phát sinh</th>
+            <th style="width: 90px;">Thao tác</th>
         </tr>
         </thead>
-        <tbody>
-        <tr th:each="incident : ${pendingIncidents}">
-            <td th:text="${#temporals.format(incident.reportedAt, 'HH:mm dd/MM/yyyy')}">10:20 27/08/2026</td>
-            <td th:text="${incident.route.code}">TT26082701</td>
-            <td>
-                <span th:text="${incident.incidentType.displayName}">Xe hỏng</span>
-                <span class="status-tag status-tag-danger"
-                      th:text="${incident.severity.displayName}">Không thể tiếp tục</span>
-                <div class="small text-sub" th:if="${incident.description != null}"
-                     th:text="${incident.description}">Nổ lốp trước</div>
-            </td>
-            <td th:text="${incident.driver != null} ? ${incident.driver.fullName} : '—'">Lê Văn Nam</td>
-            <td>
-                <a class="btn btn-sm btn-primary" th:href="@{/incidents/{id}(id=${incident.id})}">Xử lý</a>
+        <tbody id="incident-rows">
+
+        <tr th:if="${pendingIncidents.isEmpty() and resolvedIncidents.isEmpty()}">
+            <td colspan="10" class="text-center text-sub py-3">
+                Chưa có sự cố nào. Tài xế báo sự cố từ màn hình của họ, và sự cố mức
+                <strong>Vẫn tiếp tục được</strong> thì hệ thống tự lùi giờ dự kiến.
             </td>
         </tr>
+
+        <!-- Chi hien khi co su co nhung bo loc khong khop cai nao (incident-list.js bat tat) -->
+        <tr id="incident-no-match" hidden>
+            <td colspan="10" class="text-center text-sub py-3">Không có sự cố nào khớp bộ lọc.</td>
+        </tr>
+
+        <!--
+            Hai vong lap noi tiep: cho xu ly truoc, da xu ly sau. data-* la cac truong de loc,
+            ngay viet yyyy-MM-dd de so sanh chuoi la so sanh dung thu tu ngay.
+        -->
+        <!-- th:each dat o th:block ben ngoai: tren cung mot the thi th:replace chay truoc th:each -->
+        <th:block th:each="incident : ${pendingIncidents}">
+            <tr th:replace="~{incidents/incidents :: incident-row(${incident})}"></tr>
+        </th:block>
+        <th:block th:each="incident : ${resolvedIncidents}">
+            <tr th:replace="~{incidents/incidents :: incident-row(${incident})}"></tr>
+        </th:block>
         </tbody>
     </table>
 
-    <div class="section-label">Sự cố đã xử lý</div>
-
-    <div th:if="${resolvedIncidents.isEmpty()}" class="text-sub small">
-        Chưa có sự cố nào được xử lý.
+    <div class="d-flex justify-content-between align-items-center">
+        <span id="incident-summary" class="text-sub small"></span>
+        <ul id="incident-pager" class="pagination pagination-sm mb-0"></ul>
     </div>
 
-    <table class="table table-striped align-middle" th:unless="${resolvedIncidents.isEmpty()}">
-        <thead>
-        <tr>
-            <th style="width: 150px;">Thời điểm</th>
-            <th style="width: 130px;">Tuyến</th>
-            <th>Loại · mức độ</th>
-            <th>Cách xử lý</th>
-            <th class="num" style="width: 120px;">Km phát sinh</th>
-        </tr>
-        </thead>
-        <tbody>
-        <tr th:each="incident : ${resolvedIncidents}">
-            <td th:text="${#temporals.format(incident.reportedAt, 'HH:mm dd/MM/yyyy')}">10:20 27/08/2026</td>
-            <td>
-                <a th:href="@{/incidents/{id}(id=${incident.id})}"
-                   th:text="${incident.route.code}">TT26082701</a>
-            </td>
-            <td>
-                <span th:text="${incident.incidentType.displayName}">Tắc đường</span>
-                <span class="status-tag status-tag-muted"
-                      th:text="${incident.severity.displayName}">Vẫn tiếp tục được</span>
-            </td>
-            <td>
-                <!--
-                    Su co muc nhe khong co phuong an nao ca — he thong tu cong phut cham vao ETA.
-                    Ghi ro ra day chu khong de o trong, khong thi nhin vao tuong bi bo quen.
-                -->
-                <span th:if="${incident.appliedSolution != null}"
-                      th:text="${incident.appliedSolution.displayName}">Điều xe cứu hộ</span>
-                <span th:if="${incident.appliedSolution == null and incident.delayMinutes != null}"
-                      th:text="'Tự lùi giờ dự kiến ' + ${incident.delayMinutes} + ' phút'">Tự lùi giờ dự kiến 30 phút</span>
-            </td>
-            <td class="num"
-                th:text="${incident.extraDistance != null}
-                         ? ${#numbers.formatDecimal(incident.extraDistance / 1000, 1, 'POINT', 2, 'COMMA')} + ' km'
-                         : '—'">12,40 km</td>
-        </tr>
-        </tbody>
-    </table>
-
+    <script th:src="@{/js/incident-list.js}"></script>
 </div>
+
+<!-- Mot dong su co, dung chung cho hai vong lap o tren -->
+<table hidden>
+    <tr th:fragment="incident-row(incident)"
+        th:with="isPending=${incident.status.name() == 'PENDING'}"
+        th:data-status="${incident.status}"
+        th:data-type="${incident.incidentType}"
+        th:data-date="${#temporals.format(incident.reportedAt, 'yyyy-MM-dd')}">
+        <td th:text="${#temporals.format(incident.reportedAt, 'HH:mm dd/MM/yyyy')}">23:55 21/11/2026</td>
+        <td th:text="${incident.route.code}">TT26112112</td>
+        <td>
+            <span th:text="${incident.route.vehicle.licensePlate}">29H-123.45</span>
+            <!-- Phuong an A doi xe cua tuyen sang xe cuu ho; su co khong luu rieng xe bi hong -->
+            <div class="small text-sub"
+                 th:if="${incident.appliedSolution != null and incident.appliedSolution.name() == 'A_RESCUE_VEHICLE'}">xe cứu hộ</div>
+        </td>
+        <td th:text="${incident.driver != null} ? ${incident.driver.fullName} : '—'">Nguyễn Văn Hùng</td>
+        <td>
+            <span th:text="${incident.incidentType.displayName}">Xe hỏng</span>
+            <div class="small text-sub" th:unless="${#strings.isEmpty(incident.description)}"
+                 th:text="${incident.description}">xe bị thủng săm</div>
+        </td>
+        <td th:text="${incident.severity.displayName}">Không thể tiếp tục</td>
+        <td>
+            <span class="status-tag" th:classappend="${isPending} ? 'status-tag-danger' : 'status-tag-muted'"
+                  th:text="${incident.status.displayName}">Chờ xử lý</span>
+        </td>
+        <td>
+            <!--
+                Su co muc nhe khong co phuong an nao ca — he thong tu cong phut cham vao ETA.
+                Ghi ro ra day chu khong de o trong, khong thi nhin vao tuong bi bo quen.
+            -->
+            <span th:if="${incident.appliedSolution != null}"
+                  th:text="${incident.appliedSolution.displayName}">Điều xe cứu hộ</span>
+            <span th:if="${incident.appliedSolution == null and incident.delayMinutes != null}"
+                  th:text="'Tự lùi giờ dự kiến ' + ${incident.delayMinutes} + ' phút'">Tự lùi giờ dự kiến 30 phút</span>
+            <span th:if="${incident.appliedSolution == null and incident.delayMinutes == null}">—</span>
+        </td>
+        <td class="num"
+            th:text="${incident.extraDistance != null}
+                     ? ${#numbers.formatDecimal(incident.extraDistance / 1000, 1, 'POINT', 1, 'COMMA')} + ' km'
+                     : '—'">7,3 km</td>
+        <td>
+            <!-- Quan tri vien chi xem (docs/01 — ma tran phan quyen), nen nut cua ho luon la Xem -->
+            <a th:if="${isPending and #authorization.expression('hasRole(''DISPATCHER'')')}"
+               class="btn btn-sm btn-outline-primary" th:href="@{/incidents/{id}(id=${incident.id})}">Xử lý</a>
+            <a th:unless="${isPending and #authorization.expression('hasRole(''DISPATCHER'')')}"
+               class="btn btn-sm btn-outline-secondary" th:href="@{/incidents/{id}(id=${incident.id})}">Xem</a>
+        </td>
+    </tr>
+</table>
 
 </body>
 </html>

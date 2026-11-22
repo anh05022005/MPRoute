@@ -200,6 +200,10 @@ trọng tối đa từ 300 đến 5.000 kg"*, nên ô nào viết đúng nhãn l
 `js/confirm-dialog.js`). Nút đồng ý cùng màu với thao tác: cam khi tắt, xanh lá khi bật lại,
 đỏ khi hủy đơn. Con trỏ đặt sẵn ở nút **Hủy** để lỡ tay bấm Enter không thành đồng ý.
 
+Thao tác đổi nhiều thứ cùng lúc (áp dụng phương án sự cố) dùng `data-confirm-details` trỏ tới
+một `<template>` trong trang: hộp hiện **bảng liệt kê từng thay đổi** (tuyến, điểm chưa giao,
+km phát sinh, xe hỏng, email báo khách) và một dòng đỏ báo không đổi lại được.
+
 ---
 
 ## Danh sách màn hình
@@ -300,6 +304,39 @@ thành công. Hai con số này khác nhau, đọc lẫn là hiểu sai màn hì
 
 Khác SCR-13 (`/track`) dành cho khách: ở đây người xem đã đăng nhập nên hiện đầy đủ biển số xe,
 tên tài xế và tiền phải thu — đúng những thứ BR07-04 cấm hiện trên trang công khai.
+
+---
+
+## SCR-11 — Màn hình sự cố
+
+**Danh sách `/incidents`** là một bảng có lọc giống màn Đơn hàng: Trạng thái · Từ ngày · Đến
+ngày · Loại sự cố. Sự cố chờ xử lý lên đầu, nút **Xử lý**; sự cố đã xử lý nút **Xem**. Lọc và
+chia trang (15 dòng) chạy trên trình duyệt (`js/incident-list.js`) vì controller đã đưa sẵn mọi
+sự cố; điều kiện lọc vẫn ghi lên địa chỉ để tải lại không mất.
+
+**Xử lý `/incidents/{id}`**, từ trên xuống:
+
+```
+Su co tren tuyen TT26112112 [Cho xu ly]                       [← Danh sach su co]
+┌ Thong tin su co ─────────────────────────────────────────────────────────────┐
+│ Loai su co │ Xe hong      │ Muc do │ Khong the tiep tuc │ Thoi diem bao │ ... │
+│ Tai xe     │ Ten · SDT    │ Xe     │ 29H-123.45 · Bao tri│ Vi tri       │ ... │
+├ Diem chua giao (n diem) ─────────────────────────────────────────────────────┤
+│ #  │ Khach hang   │ Ma don               │ Khoi luong │            The tich   │
+└──────────────────────────────────────────────────────────────────────────────┘
+Vi tri xe va diem chua giao        Phuong an xu ly
+┌──────────────────────────┐       ┌Chon┬Phuong an──────────┬Km phat sinh┬Gio moi┐
+│  BAN DO (dinh khi cuon)  │       │ (o)│1. Dieu xe ... ra sang│   18,1 km │ 17:06 │
+│                          │       │ ( )│2. Hoan 1 diem ...    │    0,0 km │23/11  │
+│                          │       └────┴──────────────────────┴───────────┴───────┘
+│                          │       ┌ Phuong an 1: ... ───────────────────────────┐
+│                          │       │ mo ta · [Tai xe lai xe cuu ho v] · [Ap dung] │
+└──────────────────────────┘       └─────────────────────────────────────────────┘
+```
+
+Bấm cả dòng phương án để chọn; khung dưới bảng đổi theo dòng đang chọn (`js/incident-detail.js`).
+Bấm **Áp dụng** mở hộp xác nhận liệt kê từng thay đổi. Sự cố đã xử lý thay bảng phương án bằng
+khối **Kết quả xử lý** (cách xử lý, km phát sinh, xe cứu hộ, thời điểm, người xử lý).
 
 ---
 

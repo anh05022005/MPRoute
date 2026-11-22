@@ -1860,3 +1860,81 @@ input.driver-input-minutes { width: 88px; height: 44px; text-align: center; font
    ben phai van con */
 .date-display input::-webkit-datetime-edit { opacity: 0; }
 
+/* ============ Incidents (SCR-11) ============ */
+
+/* Tieu de khoi tren ban do va bang phuong an: dam, cung co chu noi dung, de mat tim thay
+   ngay hai phan chinh cua man. Dung h2 cho trinh doc man hinh nen bo le mac dinh */
+.block-title {
+  font-size: var(--fs-base);
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+
+/* Bang thong tin chi doc nhieu cot: cap nhan - gia tri xep ngang, dong tieu muc nen xam chia
+   bang thanh tung phan. Co dinh do rong cot (colgroup trong template) de phan diem chua giao
+   ben duoi thang hang voi phan thong tin ben tren */
+.info-table { table-layout: fixed; }
+.info-table > :not(caption) > * > * { padding: 6px 10px; }
+.info-table .info-section > th {
+  background-color: var(--surface-header);
+  font-weight: 600;
+}
+.info-table .info-label,
+.info-table .info-columns > td {
+  color: var(--text-secondary);
+  font-size: var(--fs-label);
+}
+.info-table a { color: var(--blue-500); }
+/* Ghi kem .info-table: o bang cua Bootstrap tu dat mau chu rieng, lop don le khong de duoc */
+.info-table .text-critical { color: var(--danger); }
+.info-table .text-warning-strong { color: var(--warning); }
+
+/* Ban do ben trai dinh lai khi cuon: bang phuong an va khung mo ta co the dai hon ban do,
+   cuon xuong doc van nhin duoc vi tri xe va cac diem chua giao */
+.incident-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.incident-map {
+  position: sticky;
+  top: 12px;
+}
+@media (max-width: 991px) {
+  .incident-layout { grid-template-columns: 1fr; }
+  .incident-map { position: static; }
+}
+
+/* Bang phuong an: bam ca dong de chon (js/incident-detail.js), dong dang chon to xanh nhu
+   dong dang chon o man Theo doi */
+.option-table > tbody > tr { cursor: pointer; }
+.option-table > tbody > tr:hover > * { background-color: var(--blue-50); }
+.option-table > tbody > tr.is-selected > * { background-color: var(--blue-100); }
+.option-table .form-check-input { margin: 0; cursor: pointer; }
+.option-title {
+  display: block;
+  cursor: pointer;
+}
+.option-detail-title {
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.rescue-driver-field { max-width: 320px; }
+
+/* Bang hai cot nhan - gia tri trong hop xac nhan va khoi ket qua xu ly: nhan nen xam chu mo
+   ben trai, gia tri ben phai */
+.confirm-table > :not(caption) > * > * {
+  padding: 6px 10px;
+  font-size: var(--fs-label);
+}
+.confirm-table th {
+  width: 34%;
+  background-color: var(--surface-stripe);
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+.confirm-warning {
+  color: var(--danger);
+  font-size: var(--fs-label);
+}

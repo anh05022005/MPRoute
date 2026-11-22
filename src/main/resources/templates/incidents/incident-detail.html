@@ -2,8 +2,16 @@
 <!--
     SCR-11 — Man hinh xu ly mot su co (CN-06-06 -> CN-06-12).
 
-    Bo cuc: thong tin su co va ban do ben trai, cac phuong an ben phai — giong man hinh phan
-    tuyen. Dieu phoi vien nhin ban do de uoc luong khoang cach roi doc bang phuong an de chon.
+    Bo cuc tu tren xuong: mot bang gom thong tin su co va cac diem chua giao (doc mot lan la nam
+    du tinh hinh), roi ban do ben trai, bang phuong an ben phai. Ban do dinh lai khi cuon de vua
+    doc phuong an vua nhin khoang cach tu kho ra diem su co.
+
+    Chon mot dong phuong an thi khung ben duoi doi sang mo ta va nut ap dung cua dong do
+    (js/incident-detail.js). Bam ap dung thi hop xac nhan liet ke tung thay doi se xay ra: noi
+    dung lay tu khoi <template> cua phuong an do (js/confirm-dialog.js chen vao hop).
+
+    Man nay chi doi giao dien, khong them gi vao IncidentController: moi con so tinh tu
+    incident, remainingStops, options, rescueDrivers ma controller da dua san.
 -->
 <html lang="vi"
       xmlns:th="http://www.thymeleaf.org"
@@ -12,87 +20,124 @@
 <body>
 
 <div th:fragment="content">
+<!--
+    remainingNames: ten khach cua cac diem chua giao. Phuong an B tra ve gio moi cua CA tuyen nhan
+    (khach cu cua tuyen do cung bi lui gio), nen phai loc lai chi lay diem cua tuyen hong. Loc
+    theo ten khach vi gio du kien cua phuong an A, B khong mang ma don (StopEta.orderCode null).
+    #root trong ?[...] la ngu canh cua trang: viet thang remainingNames thi SpEL tim tren
+    tung phan tu StopEta.
+    tomorrow: phuong an C hoan sang ngay mai tinh tu HOM NAY, khong phai tu ngay giao cua tuyen
+    (IncidentService.applyPostpone).
+    emailCount: thu bao gio moi chi gui duoc cho khach co email (CustomerNotificationService).
+-->
+<th:block th:with="isPending=${incident.status.name() == 'PENDING'},
+                   isRescued=${incident.appliedSolution != null and incident.appliedSolution.name() == 'A_RESCUE_VEHICLE'},
+                   remainingNames=${remainingStops.![order.customer.name]},
+                   tomorrow=${#temporals.createToday().plusDays(1)},
+                   emailCount=${remainingStops.?[order.customer.email != null and order.customer.email.trim() != ''].size()}">
 
-    <div class="toolbar">
-        <div class="section-label mb-0"
-             th:text="'Sự cố trên tuyến ' + ${incident.route.code}">Sự cố trên tuyến TT26082701</div>
-        <a class="btn btn-sm btn-outline-secondary push-right" th:href="@{/incidents}">Danh sách sự cố</a>
-    </div>
+    <nav th:replace="~{fragments/page-header :: breadcrumb(
+             sectionLabel = 'Sự cố',
+             sectionPath  = '/incidents',
+             current      = ${'Sự cố trên tuyến ' + incident.route.code})}"></nav>
 
-    <!-- ============ Thong tin su co ============ -->
-    <div class="panel panel-danger mb-3" th:if="${incident.status.name() == 'PENDING'}">
-        <div class="field-grid">
-            <div class="field">
-                <div class="field-label">Loại sự cố</div>
-                <div class="field-value" th:text="${incident.incidentType.displayName}">Xe hỏng</div>
-            </div>
-            <div class="field">
-                <div class="field-label">Mức độ</div>
-                <div class="field-value" th:text="${incident.severity.displayName}">Không thể tiếp tục</div>
-            </div>
-            <div class="field">
-                <div class="field-label">Thời điểm báo</div>
-                <div class="field-value"
-                     th:text="${#temporals.format(incident.reportedAt, 'HH:mm dd/MM/yyyy')}">10:20 27/08/2026</div>
-            </div>
-            <div class="field">
-                <div class="field-label">Tài xế</div>
-                <div class="field-value"
-                     th:text="${incident.driver != null} ? ${incident.driver.fullName} + ' · ' + ${incident.driver.phone} : '—'">
-                    Lê Văn Nam · 0987654322</div>
-            </div>
-            <div class="field" th:if="${incident.description != null}">
-                <div class="field-label">Mô tả</div>
-                <div class="field-value" th:text="${incident.description}">Nổ lốp trước</div>
-            </div>
-            <div class="field">
-                <div class="field-label">Xe</div>
-                <div class="field-value"
-                     th:text="${incident.route.vehicle.licensePlate} + ' · ' + ${incident.route.vehicle.status.displayName}">
-                    29H-123.45 · Bảo trì</div>
-            </div>
+    <!-- Viet tay thay vi dung fragments/page-header: ten man co them nhan trang thai su co -->
+    <div class="toolbar d-flex justify-content-between align-items-end flex-wrap gap-2">
+        <div class="page-header">
+            <h1 class="page-title">
+                <span th:text="'Sự cố trên tuyến ' + ${incident.route.code}">Sự cố trên tuyến TT26112112</span>
+                <span class="status-tag" th:classappend="${isPending} ? 'status-tag-danger' : 'status-tag-muted'"
+                      th:text="${incident.status.displayName}">Chờ xử lý</span>
+            </h1>
+            <p class="page-subtitle">Vị trí xe, các điểm chưa giao và phương án xử lý phần còn lại của tuyến</p>
         </div>
+        <a class="btn btn-sm btn-outline-secondary" th:href="@{/incidents}">← Danh sách sự cố</a>
     </div>
 
-    <!-- Su co da xu ly: hien ket qua thay cho danh sach phuong an -->
-    <div class="panel panel-info mb-3" th:if="${incident.status.name() == 'RESOLVED'}">
-        <div class="field-grid">
-            <div class="field">
-                <div class="field-label">Đã xử lý bằng</div>
-                <div class="field-value"
-                     th:text="${incident.appliedSolution != null}
-                              ? ${incident.appliedSolution.displayName}
-                              : 'Hệ thống tự lùi giờ dự kiến ' + ${incident.delayMinutes} + ' phút'">
-                    Điều xe cứu hộ</div>
-            </div>
-            <div class="field">
-                <div class="field-label">Km phát sinh</div>
-                <div class="field-value"
-                     th:text="${incident.extraDistance != null}
-                              ? ${#numbers.formatDecimal(incident.extraDistance / 1000, 1, 'POINT', 2, 'COMMA')} + ' km'
-                              : '0,00 km'">12,40 km</div>
-            </div>
-            <!-- Phuong an A: tuyen da doi sang xe va tai xe cuu ho, doc thang tu tuyen -->
-            <div class="field" th:if="${incident.appliedSolution != null and incident.appliedSolution.name() == 'A_RESCUE_VEHICLE'}">
-                <div class="field-label">Xe cứu hộ</div>
-                <div class="field-value"
-                     th:text="${incident.route.vehicle.licensePlate}
-                              + (${incident.route.driver != null} ? ' · ' + ${incident.route.driver.fullName} : '')">
-                    29C-678.90 · Lê Văn Nam</div>
-            </div>
-            <div class="field" th:if="${incident.resolvedAt != null}">
-                <div class="field-label">Thời điểm xử lý</div>
-                <div class="field-value"
-                     th:text="${#temporals.format(incident.resolvedAt, 'HH:mm dd/MM/yyyy')}">10:45 27/08/2026</div>
-            </div>
-        </div>
-    </div>
+    <!--
+        ============ Thong tin su co + diem chua giao ============
+        Mot bang sau cot chia ba cap nhan - gia tri. Phan diem chua giao dung lai chinh cac cot
+        do (ma don trai qua hai cot) nen hai phan thang hang voi nhau.
+    -->
+    <table class="table info-table mb-4">
+        <colgroup>
+            <col style="width: 9%;">
+            <col style="width: 23%;">
+            <col style="width: 9%;">
+            <col style="width: 18%;">
+            <col style="width: 11%;">
+            <col style="width: 30%;">
+        </colgroup>
+        <tbody>
+        <tr class="info-section">
+            <th colspan="6">Thông tin sự cố</th>
+        </tr>
+        <tr>
+            <td class="info-label">Loại sự cố</td>
+            <td th:text="${incident.incidentType.displayName}">Xe hỏng</td>
+            <td class="info-label">Mức độ</td>
+            <td th:text="${incident.severity.displayName}"
+                th:classappend="${incident.severity.name() == 'CANNOT_CONTINUE'} ? 'text-critical'">Không thể tiếp tục</td>
+            <td class="info-label">Thời điểm báo</td>
+            <td th:text="${#temporals.format(incident.reportedAt, 'HH:mm dd/MM/yyyy')}">23:55 21/11/2026</td>
+        </tr>
+        <tr>
+            <td class="info-label">Tài xế</td>
+            <td>
+                <!-- So dien thoai bam goi duoc: dieu phoi vien thuong goi tai xe ngay khi mo su co -->
+                <th:block th:if="${incident.driver != null}">
+                    <span th:text="${incident.driver.fullName}">Nguyễn Văn Hùng</span> ·
+                    <a th:href="${'tel:' + incident.driver.phone}" th:text="${incident.driver.phone}">0987654321</a>
+                </th:block>
+                <span th:if="${incident.driver == null}">—</span>
+            </td>
+            <!-- Phuong an A doi xe cua tuyen sang xe cuu ho, nen sau khi xu ly xe cua tuyen la xe cuu ho -->
+            <td class="info-label" th:text="${isRescued} ? 'Xe cứu hộ' : 'Xe'">Xe</td>
+            <td th:text="${incident.route.vehicle.licensePlate} + ' · ' + ${incident.route.vehicle.status.displayName}">
+                29H-123.45 · Bảo trì</td>
+            <td class="info-label">Vị trí</td>
+            <td th:if="${incident.latitude == null}">Chưa có tọa độ</td>
+            <!-- So sanh voi true chu khong viet thang: cot co the null o du lieu cu, SpEL khong doi null sang boolean -->
+            <td th:if="${incident.latitude != null and incident.estimatedLocation == true}" class="text-warning-strong">
+                Ước lượng theo điểm giao gần nhất đã xong</td>
+            <td th:if="${incident.latitude != null and incident.estimatedLocation != true}">
+                Tọa độ lấy từ điện thoại tài xế</td>
+        </tr>
+        <tr>
+            <td class="info-label">Mô tả</td>
+            <td colspan="5" th:text="${#strings.isEmpty(incident.description)} ? '—' : ${incident.description}">—</td>
+        </tr>
 
-    <div class="split wide-right">
+        <tr class="info-section">
+            <th colspan="6" th:text="'Điểm chưa giao (' + ${remainingStops.size()} + ' điểm)'">Điểm chưa giao (1 điểm)</th>
+        </tr>
+        <tr class="info-columns" th:unless="${remainingStops.isEmpty()}">
+            <td>#</td>
+            <td>Khách hàng</td>
+            <td colspan="2">Mã đơn</td>
+            <td class="num">Khối lượng</td>
+            <td class="num">Thể tích</td>
+        </tr>
+        <tr th:each="stop : ${remainingStops}">
+            <td th:text="${stop.sequence}">4</td>
+            <td th:text="${stop.order.customer.name}">Tạp hóa Đức Lợi</td>
+            <td colspan="2" th:text="${stop.order.code}">MP2611210008</td>
+            <td class="num"
+                th:text="${#numbers.formatDecimal(stop.order.totalWeight, 1, 'POINT', 1, 'COMMA')} + ' kg'">97,5 kg</td>
+            <td class="num"
+                th:text="${#numbers.formatDecimal(stop.order.totalVolume, 1, 'POINT', 3, 'COMMA')} + ' m³'">1,336 m³</td>
+        </tr>
+        <tr th:if="${remainingStops.isEmpty()}">
+            <td colspan="6" class="text-center text-sub py-3">Tuyến này không còn điểm nào chưa giao.</td>
+        </tr>
+        </tbody>
+    </table>
+
+    <div class="incident-layout">
 
         <!-- ============ CN-06-06 Vi tri xe tren ban do ============ -->
-        <div>
-            <div class="section-label">Vị trí xe và các điểm chưa giao</div>
+        <div class="incident-map">
+            <h2 class="block-title">Vị trí xe và điểm chưa giao</h2>
             <div class="map-frame">
                 <div id="routing-map" class="map-canvas"></div>
                 <div class="map-legend">
@@ -100,122 +145,239 @@
                     <span><span class="legend-swatch" style="background: var(--route-1);"></span>Điểm chưa giao</span>
                 </div>
             </div>
-            <div class="form-text" th:if="${incident.estimatedLocation}" style="color: var(--warning);">
-                Tài xế không cho phép lấy vị trí nên tọa độ này là <strong>ước lượng</strong> theo
-                điểm giao gần nhất đã xong.
-            </div>
         </div>
 
-        <!-- ============ Cac phuong an ============ -->
         <div>
-            <div class="section-label">Điểm chưa giao</div>
-            <table class="table table-sm table-striped align-middle mb-3">
-                <thead>
-                <tr>
-                    <th style="width: 40px;">#</th>
-                    <th>Khách hàng</th>
-                    <th class="num" style="width: 90px;">Khối lượng</th>
-                    <th class="num" style="width: 90px;">Thể tích</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="stop : ${remainingStops}">
-                    <td th:text="${stop.sequence}">2</td>
-                    <td>
-                        <span th:text="${stop.order.customer.name}">Cửa hàng Bảo Châu</span>
-                        <div class="small text-sub" th:text="${stop.order.code}">MP2608270001</div>
-                    </td>
-                    <td class="num"
-                        th:text="${#numbers.formatDecimal(stop.order.totalWeight, 1, 'POINT', 1, 'COMMA')} + ' kg'">60,0 kg</td>
-                    <td class="num"
-                        th:text="${#numbers.formatDecimal(stop.order.totalVolume, 1, 'POINT', 3, 'COMMA')} + ' m³'">0,850 m³</td>
-                </tr>
-                <tr th:if="${remainingStops.isEmpty()}">
-                    <td colspan="4" class="text-center text-sub py-3">
-                        Tuyến này không còn điểm nào chưa giao.
-                    </td>
-                </tr>
-                </tbody>
-            </table>
-
             <!--
                 ============ CN-06-07 -> CN-06-10 Cac phuong an ============
                 Xep theo km phat sinh tang dan, rieng phuong an C luon xep cuoi du km bang 0
                 (BR06-08, BR06-11). Chi hien phuong an KHA THI — cai vi pham suc chua da bi
                 loai o tang service, khong hien ra roi moi bao khong dung duoc (BR06-09).
             -->
-            <div th:if="${options != null}">
-                <div class="section-label">Phương án xử lý</div>
+            <th:block th:if="${options != null}">
+                <h2 class="block-title">Phương án xử lý</h2>
 
                 <div th:if="${options.isEmpty()}" class="panel panel-warning">
                     Không sinh được phương án nào. Kiểm tra lại: tuyến còn điểm chưa giao không,
                     và có xe nào đang rảnh không.
                 </div>
 
-                <div th:each="option, optionStat : ${options}" class="stop-card mb-2">
-                    <div class="stop-card-title">
-                        <span th:text="${optionStat.count} + '. ' + ${option.title()}">
-                            1. Điều xe 29C-678.90 ra sang hàng</span>
-                        <span class="status-tag"
-                              th:classappend="${option.type().name() == 'C_POSTPONE'} ? 'status-tag-warning' : 'status-tag-info'"
-                              th:text="${option.type().displayName}">Điều xe cứu hộ</span>
-                    </div>
+                <th:block th:unless="${options.isEmpty()}">
+                    <table class="table option-table mb-3">
+                        <thead>
+                        <tr>
+                            <th class="text-center" style="width: 64px;">Chọn</th>
+                            <th>Phương án</th>
+                            <th class="num" style="width: 120px;">Km phát sinh</th>
+                            <th style="width: 130px;">Giờ giao mới</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <!--
+                            Gio giao moi: mot diem thi mot gio, nhieu diem thi tu diem dau toi diem
+                            cuoi. Gio cua tung khach nam o khung mo ta ben duoi (BR06-10).
+                        -->
+                        <tr th:each="option, optionStat : ${options}" class="option-row"
+                            th:classappend="${optionStat.first} ? 'is-selected'"
+                            th:data-option-index="${optionStat.index}"
+                            th:with="affectedEtas=${option.newEtas().?[#root.remainingNames.contains(customerName())]},
+                                     firstEta=${affectedEtas.isEmpty() ? null : affectedEtas[0].estimatedArrival()},
+                                     lastEta=${affectedEtas.isEmpty() ? null : affectedEtas[affectedEtas.size() - 1].estimatedArrival()}">
+                            <td class="text-center">
+                                <input type="radio" name="optionChoice" class="form-check-input"
+                                       th:id="'option-' + ${optionStat.index}"
+                                       th:value="${optionStat.index}" th:checked="${optionStat.first}">
+                            </td>
+                            <td>
+                                <label class="option-title" th:for="'option-' + ${optionStat.index}"
+                                       th:text="${optionStat.count} + '. ' + ${option.title()}">1. Điều xe 29H-1071 ra sang hàng</label>
+                                <div class="small text-sub" th:text="${option.resourceNeeded()}">
+                                    Xe 29H-1071 (801 kg / 10,0 m³) và một tài xế rảnh</div>
+                            </td>
+                            <td class="num"
+                                th:text="${#numbers.formatDecimal(option.extraDistanceMeters() / 1000, 1, 'POINT', 1, 'COMMA')} + ' km'">18,1 km</td>
+                            <td th:if="${option.type().name() == 'C_POSTPONE'}"
+                                th:text="${#temporals.format(tomorrow, 'dd/MM/yyyy')}">23/11/2026</td>
+                            <td th:if="${option.type().name() != 'C_POSTPONE'}"
+                                th:text="${firstEta == null} ? '—'
+                                         : (${affectedEtas.size() == 1} ? ${#temporals.format(firstEta, 'HH:mm')}
+                                         : ${#temporals.format(firstEta, 'HH:mm')} + ' – ' + ${#temporals.format(lastEta, 'HH:mm')})">17:06</td>
+                        </tr>
+                        </tbody>
+                    </table>
 
-                    <div class="metric-row mt-2">
-                        <div>
-                            <div class="metric-label">Km phát sinh</div>
-                            <div class="metric-value metric-value-sm"
-                                 th:text="${#numbers.formatDecimal(option.extraDistanceMeters() / 1000, 1, 'POINT', 2, 'COMMA')} + ' km'">
-                                12,40 km</div>
-                        </div>
-                        <div style="grid-column: span 3;">
-                            <div class="metric-label">Nguồn lực cần huy động</div>
-                            <div class="field-value" th:text="${option.resourceNeeded()}">
-                                Xe 29C-678.90 (500 kg / 6,0 m³) và một tài xế rảnh</div>
-                        </div>
-                    </div>
+                    <!-- Khung mo ta: chi khung cua dong dang chon duoc hien -->
+                    <div th:each="option, optionStat : ${options}" class="panel option-detail"
+                         th:data-option-index="${optionStat.index}" th:hidden="${!optionStat.first}"
+                         th:with="typeName=${option.type().name()},
+                                  affectedEtas=${option.newEtas().?[#root.remainingNames.contains(customerName())]},
+                                  rescuePlate=${#strings.substringBefore(#strings.substringAfter(option.title(), 'Điều xe '), ' ')},
+                                  extraKm=${#numbers.formatDecimal(option.extraDistanceMeters() / 1000, 1, 'POINT', 1, 'COMMA')} + ' km'">
 
-                    <!-- BR06-10 — ETA moi cua tung khach, de dieu phoi can nhac truoc khi chon -->
-                    <div class="stop-items mt-2">
-                        <div th:each="eta : ${option.newEtas()}">
-                            <span th:text="${eta.customerName()}">Cửa hàng Bảo Châu</span>
-                            <span class="push-right"
-                                  th:text="${eta.estimatedArrival() != null}
-                                           ? ${#temporals.format(eta.estimatedArrival(), 'HH:mm')}
-                                           : 'hẹn ngày mai'">14:20</span>
-                        </div>
-                    </div>
+                        <div class="option-detail-title"
+                             th:text="'Phương án ' + ${optionStat.count} + ': ' + ${option.title()}">
+                            Phương án 1: Điều xe 29H-1071 ra sang hàng</div>
 
-                    <form th:action="@{/incidents/{id}/apply(id=${incident.id})}" method="post"
-                          class="mt-2" sec:authorize="hasRole('DISPATCHER')">
-                        <input type="hidden" name="solutionType" th:value="${option.type()}">
-                        <input type="hidden" name="targetVehicleId" th:value="${option.targetVehicleId()}">
-                        <input type="hidden" name="targetRouteId" th:value="${option.targetRouteId()}">
+                        <!-- rescuePlate cat tu tieu de "Dieu xe <bien so> ra sang hang" do IncidentSolutionService dat -->
+                        <p class="mb-2" th:if="${typeName == 'A_RESCUE_VEHICLE'}"
+                           th:text="'Xe ' + ${rescuePlate} + ' chạy từ kho ra vị trí sự cố, sang hàng từ xe hỏng rồi giao tiếp '
+                                    + ${remainingStops.size()} + ' điểm còn lại của tuyến ' + ${incident.route.code} + '.'">
+                            Xe 29H-1071 chạy từ kho ra vị trí sự cố, sang hàng từ xe hỏng rồi giao tiếp 1 điểm còn lại của tuyến TT26112112.</p>
+                        <p class="mb-2" th:if="${typeName == 'B_INSERT_OTHER_ROUTE'}"
+                           th:text="${option.resourceNeeded()} + '. Các điểm được chèn vào chỗ làm tuyến đó dài thêm ít nhất, tuyến '
+                                    + ${incident.route.code} + ' kết thúc tại đây.'">
+                            Tuyến TT26112103 của Lê Văn Nam nhận thêm 1 điểm, không cần huy động xe mới.</p>
+                        <p class="mb-2" th:if="${typeName == 'C_POSTPONE'}"
+                           th:text="'Đơn của ' + ${#strings.listJoin(remainingStops.![order.customer.name], ', ')}
+                                    + ' không giao hôm nay. Hệ thống tạo lại đơn ở ngày ' + ${#temporals.format(tomorrow, 'dd/MM/yyyy')}
+                                    + ' để phân tuyến cùng kế hoạch ngày mai.'">
+                            Đơn của Tạp hóa Đức Lợi không giao hôm nay. Hệ thống tạo lại đơn ở ngày 23/11/2026 để phân tuyến cùng kế hoạch ngày mai.</p>
 
-                        <!-- Phuong an A: xe cuu ho phai co nguoi lai, nguoi do nhan tuyen chay tiep -->
-                        <div th:if="${option.type().name() == 'A_RESCUE_VEHICLE'}" class="mb-2">
-                            <label class="form-label mb-1 small" th:for="'rescue-driver-' + ${optionStat.index}">
-                                Tài xế lái xe cứu hộ và chạy tiếp tuyến</label>
-                            <select name="rescueDriverId" class="form-select" required
-                                    th:id="'rescue-driver-' + ${optionStat.index}">
-                                <option value="" selected disabled>— Chọn tài xế —</option>
-                                <option th:each="driver : ${rescueDrivers}"
-                                        th:value="${driver.id}"
-                                        th:text="${driver.fullName}
-                                                 + (${incident.route.driver != null and driver.id == incident.route.driver.id}
-                                                    ? ' (tài xế hiện tại, chạy tiếp)' : '')">Lê Văn Nam</option>
-                            </select>
-                            <div th:if="${rescueDrivers.isEmpty()}" class="form-text text-danger">
-                                Không còn tài xế nào rảnh trong ngày này.
+                        <!-- BR06-10 — gio moi cua tung khach, chi can khi co tu hai diem tro len -->
+                        <div class="stop-items" th:if="${typeName != 'C_POSTPONE' and affectedEtas.size() > 1}">
+                            <div th:each="eta : ${affectedEtas}">
+                                <span th:text="${eta.customerName()}">Cửa hàng Bảo Châu</span>
+                                <span class="push-right"
+                                      th:text="${eta.estimatedArrival() != null} ? ${#temporals.format(eta.estimatedArrival(), 'HH:mm')} : '—'">14:20</span>
                             </div>
                         </div>
 
-                        <button type="submit"
-                                th:class="${optionStat.first} ? 'btn btn-primary w-100' : 'btn btn-outline-secondary w-100'"
-                                th:text="'Áp dụng phương án ' + ${optionStat.count}">Áp dụng phương án 1</button>
-                    </form>
-                </div>
-            </div>
+                        <!--
+                            Nut ap dung chi hien voi dieu phoi vien; quan tri vien chi xem. Cho chan
+                            that van la @PreAuthorize cua IncidentController.apply (CBR-15).
+                        -->
+                        <form th:action="@{/incidents/{id}/apply(id=${incident.id})}" method="post" class="mt-3"
+                              sec:authorize="hasRole('DISPATCHER')"
+                              th:data-confirm-title="'Xác nhận áp dụng phương án ' + ${optionStat.count}"
+                              th:data-confirm-message="'Áp dụng phương án ' + ${optionStat.count} + '?'"
+                              th:data-confirm-details="'confirm-details-' + ${optionStat.index}"
+                              data-confirm-button="Xác nhận"
+                              data-confirm-variant="primary"
+                              data-confirm-cancel="Hủy">
+                            <input type="hidden" name="solutionType" th:value="${option.type()}">
+                            <input type="hidden" name="targetVehicleId" th:value="${option.targetVehicleId()}">
+                            <input type="hidden" name="targetRouteId" th:value="${option.targetRouteId()}">
+
+                            <!-- Phuong an A: xe cuu ho phai co nguoi lai, nguoi do nhan tuyen chay tiep -->
+                            <div th:if="${typeName == 'A_RESCUE_VEHICLE'}" class="mb-3 rescue-driver-field">
+                                <label class="form-label" th:for="'rescue-driver-' + ${optionStat.index}">
+                                    Tài xế lái xe cứu hộ <span class="text-danger">*</span></label>
+                                <select name="rescueDriverId" class="form-select" required
+                                        th:id="'rescue-driver-' + ${optionStat.index}">
+                                    <option value="" selected disabled>— Chọn tài xế —</option>
+                                    <option th:each="driver : ${rescueDrivers}"
+                                            th:value="${driver.id}"
+                                            th:text="${driver.fullName}
+                                                     + (${incident.route.driver != null and driver.id == incident.route.driver.id}
+                                                        ? ' (tài xế hiện tại, chạy tiếp)' : '')">Lê Văn Nam</option>
+                                </select>
+                                <div th:if="${rescueDrivers.isEmpty()}" class="form-text text-danger">
+                                    Không còn tài xế nào rảnh trong ngày này.
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary"
+                                    th:text="'Áp dụng phương án ' + ${optionStat.count}">Áp dụng phương án 1</button>
+                        </form>
+
+                        <!--
+                            Noi dung hop xac nhan cua phuong an nay (CN-06-11). Moi dong la mot thay
+                            doi IncidentService.applySolution se ghi xuong, de dieu phoi vien biet
+                            chinh xac bam xong thi chuyen gi xay ra. O co data-confirm-field duoc
+                            confirm-dialog.js dien bang lua chon trong form (ten tai xe cuu ho).
+                        -->
+                        <template th:id="'confirm-details-' + ${optionStat.index}">
+                            <p class="mb-2">Hệ thống sẽ thực hiện các thay đổi sau:</p>
+                            <table class="table confirm-table mb-2">
+                                <tbody>
+                                <tr th:if="${typeName == 'A_RESCUE_VEHICLE'}">
+                                    <th scope="row" th:text="'Tuyến ' + ${incident.route.code}">Tuyến TT26112112</th>
+                                    <td><span th:text="'Đổi sang xe ' + ${rescuePlate} + ', tài xế '">Đổi sang xe 29H-1071, tài xế </span><span
+                                            data-confirm-field="rescueDriverId">Lê Văn Nam</span>, quay lại trạng thái Đang chạy</td>
+                                </tr>
+                                <tr th:if="${typeName == 'B_INSERT_OTHER_ROUTE'}">
+                                    <th scope="row">Tuyến nhận</th>
+                                    <td th:text="${option.resourceNeeded()}">Tuyến TT26112103 nhận thêm 1 điểm</td>
+                                </tr>
+                                <tr th:if="${typeName != 'C_POSTPONE'}">
+                                    <th scope="row">Điểm chưa giao</th>
+                                    <td>
+                                        <div th:each="eta : ${affectedEtas}"
+                                             th:text="${eta.customerName()} + (${eta.estimatedArrival() != null}
+                                                      ? ', dự kiến giao lúc ' + ${#temporals.format(eta.estimatedArrival(), 'HH:mm')} : '')">
+                                            Tạp hóa Đức Lợi, dự kiến giao lúc 17:06</div>
+                                    </td>
+                                </tr>
+                                <tr th:if="${typeName == 'C_POSTPONE'}" th:each="stop : ${remainingStops}">
+                                    <th scope="row" th:text="'Đơn ' + ${stop.order.code}">Đơn MP2611210008</th>
+                                    <td th:text="'Chuyển sang Hoãn, tạo lại đơn mới ở ngày ' + ${#temporals.format(tomorrow, 'dd/MM/yyyy')}
+                                                 + ' (trạng thái Đã duyệt, chờ phân tuyến)'">
+                                        Chuyển sang Hoãn, tạo lại đơn mới ở ngày 23/11/2026 (trạng thái Đã duyệt, chờ phân tuyến)</td>
+                                </tr>
+                                <tr th:if="${typeName != 'A_RESCUE_VEHICLE'}">
+                                    <th scope="row" th:text="'Tuyến ' + ${incident.route.code}">Tuyến TT26112112</th>
+                                    <td>Kết thúc, chuyển sang Hoàn thành</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row">Km phát sinh</th>
+                                    <td th:text="${extraKm}">18,1 km</td>
+                                </tr>
+                                <!-- Xe hong da sang Bao tri tu luc tai xe bao su co (BR06-14), phuong an nao cung giu nguyen -->
+                                <tr th:if="${incident.route.vehicle.status.name() == 'MAINTENANCE'}">
+                                    <th scope="row" th:text="'Xe ' + ${incident.route.vehicle.licensePlate}">Xe 29H-123.45</th>
+                                    <td>Giữ trạng thái Bảo trì cho tới khi quản trị viên cập nhật</td>
+                                </tr>
+                                <!-- Phuong an C khong gui thu: don da sang ngay mai, chua co gio de bao -->
+                                <tr th:if="${typeName != 'C_POSTPONE'}">
+                                    <th scope="row">Thông báo</th>
+                                    <td th:text="${emailCount > 0} ? 'Gửi email giờ giao mới cho ' + ${emailCount} + ' khách hàng'
+                                                 : 'Không gửi email — khách chưa có địa chỉ email'">
+                                        Gửi email giờ giao mới cho 1 khách hàng</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                            <p class="confirm-warning mb-0">
+                                Sau khi xác nhận, sự cố chuyển sang Đã xử lý và không đổi được phương án.</p>
+                        </template>
+                    </div>
+                </th:block>
+            </th:block>
+
+            <!-- ============ Su co da xu ly: hien ket qua thay cho bang phuong an ============ -->
+            <th:block th:unless="${isPending}">
+                <h2 class="block-title">Kết quả xử lý</h2>
+                <table class="table confirm-table">
+                    <tbody>
+                    <tr>
+                        <th scope="row">Cách xử lý</th>
+                        <!-- Su co muc nhe khong co phuong an: he thong tu lui gio du kien -->
+                        <td th:text="${incident.appliedSolution != null}
+                                     ? ${incident.appliedSolution.displayName}
+                                     : 'Hệ thống tự lùi giờ dự kiến ' + ${incident.delayMinutes} + ' phút'">Điều xe cứu hộ</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Km phát sinh</th>
+                        <td th:text="${incident.extraDistance != null}
+                                     ? ${#numbers.formatDecimal(incident.extraDistance / 1000, 1, 'POINT', 1, 'COMMA')} + ' km'
+                                     : '0,0 km'">18,1 km</td>
+                    </tr>
+                    <tr th:if="${isRescued}">
+                        <th scope="row">Xe cứu hộ</th>
+                        <td th:text="${incident.route.vehicle.licensePlate}
+                                     + (${incident.route.driver != null} ? ' · tài xế ' + ${incident.route.driver.fullName} : '')">
+                            29H-1071 · tài xế Lê Văn Nam</td>
+                    </tr>
+                    <tr th:if="${incident.resolvedAt != null}">
+                        <th scope="row">Thời điểm xử lý</th>
+                        <td th:text="${#temporals.format(incident.resolvedAt, 'HH:mm dd/MM/yyyy')}">00:10 22/11/2026</td>
+                    </tr>
+                    <tr th:if="${incident.resolvedBy != null}">
+                        <th scope="row">Người xử lý</th>
+                        <td th:text="${incident.resolvedBy.fullName}">Trần Văn Minh</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </th:block>
         </div>
     </div>
 
@@ -223,6 +385,8 @@
     <div id="map-points-data" hidden th:text="${mapPointsJson}">[]</div>
     <div id="route-lines-data" hidden>[]</div>
 
+    <script th:src="@{/js/incident-detail.js}"></script>
+</th:block>
 </div>
 
 </body>
