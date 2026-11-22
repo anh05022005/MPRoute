@@ -791,7 +791,12 @@ public class RoutingService {
     }
 
     /**
-     * Cac tuyen con dang song cua mot ngay (nhap va da chot), kem san diem dung.
+     * Moi tuyen chua bi huy cua mot ngay, kem san diem dung.
+     *
+     * Gom ca tuyen da roi kho (dang chay, co su co, hoan thanh). Truoc day chi lay nhap va da
+     * chot, nen tai xe vua bam nhan hang la tuyen bien mat khoi man phan tuyen; xe chay het
+     * thi ca ngay trong tron nhu chua tung phan tuyen, bang ket qua toi uu cung mat theo.
+     * Tuyen da roi kho van chi de xem: man hinh chi cho keo tha tuyen nhap.
      *
      * Sap theo ma tuyen de thu tu tren man hinh khong doi giua hai lan tai trang — ma tuyen
      * gan lien voi mau ve tren ban do, thu tu nhay thi mau cung nhay theo.
@@ -799,7 +804,8 @@ public class RoutingService {
     @Transactional(readOnly = true)
     public List<Route> visibleRoutesOf(LocalDate deliveryDate) {
         List<Route> routes = routeRepository.findWithStopsByDeliveryDateAndStatusIn(
-                deliveryDate, List.of(RouteStatus.DRAFT, RouteStatus.CONFIRMED));
+                deliveryDate, List.of(RouteStatus.DRAFT, RouteStatus.CONFIRMED,
+                        RouteStatus.IN_PROGRESS, RouteStatus.INCIDENT, RouteStatus.COMPLETED));
         routes.sort(Comparator.comparing(Route::getCode));
         return routes;
     }

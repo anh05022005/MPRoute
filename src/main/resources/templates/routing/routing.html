@@ -132,8 +132,7 @@
                     <div th:if="${orders.isEmpty()}" class="section-card-body text-sub">
                         <span th:if="${hasRoutes}">Mọi đơn đã duyệt của ngày này đều đã được xếp tuyến.</span>
                         <span th:unless="${hasRoutes}">
-                            Ngày này chưa có đơn nào ở trạng thái <strong>Đã duyệt</strong>.
-                            Đơn phải được duyệt mới vào được danh sách chờ phân tuyến.
+                            Chưa có đơn ở trạng thái <strong>Đã duyệt</strong>
                         </span>
                     </div>
                 </div>
@@ -231,9 +230,6 @@
                     <div class="section-card-body d-flex align-items-center gap-3">
                         <button type="submit" class="btn btn-primary"
                                 th:disabled="${orders.isEmpty() or vehicles.isEmpty()}">Chạy tối ưu</button>
-                        <span th:unless="${hasRoutes}" class="text-sub">
-                            Chọn xe rồi bấm “Chạy tối ưu” để phân tuyến cho các đơn chờ.
-                        </span>
                     </div>
                 </section>
             </form>
@@ -314,9 +310,11 @@
             </section>
 
             <!-- ============ CN-03-07 Ket qua tung tuyen ============ -->
-            <!-- Tuyen da chot (hoac nguoi xem la quan tri vien) thi khoa lai, khong keo tha (CBR-10) -->
+            <!-- Tuyen da chot (hoac nguoi xem la quan tri vien) thi khoa lai, khong keo tha (CBR-10).
+                 departed = tai xe da nhan hang: tuyen van o lai man nay de xem tien do tung don -->
             <section th:each="route, routeStat : ${routes}" class="section-card route-block"
-                     th:with="editable=${route.status.name() == 'DRAFT' and isDispatcher}"
+                     th:with="editable=${route.status.name() == 'DRAFT' and isDispatcher},
+                              departed=${route.status.name() != 'DRAFT' and route.status.name() != 'CONFIRMED'}"
                      th:data-route-id="${route.id}"
                      th:data-max-weight="${route.vehicle.maxWeight}"
                      th:data-max-volume="${route.vehicle.maxVolume}"
@@ -331,14 +329,16 @@
                               th:style="'background: var(--route-' + ${routeStat.index % 5 + 1} + ');'"></span>
                         <span th:text="${route.code} + ' — ' + ${route.vehicle.licensePlate}">TT26103003 — 29H-123.45</span>
                         <span class="status-tag"
-                              th:classappend="${route.status.name() == 'CONFIRMED'} ? 'status-tag-success' : 'status-tag-muted'"
+                              th:classappend="${route.status.name() == 'CONFIRMED' or route.status.name() == 'COMPLETED'} ? 'status-tag-success'
+                                            : (${route.status.name() == 'IN_PROGRESS'} ? 'status-tag-info'
+                                            : (${route.status.name() == 'INCIDENT'} ? 'status-tag-danger' : 'status-tag-muted'))"
                               th:text="${route.status.displayName}">Nháp</span>
                         <!--
                             Mot xe nhan duoc tuyen cua nhieu ngay, nen xe co the hong (BR06-14) hoac bi
                             dua vao bao tri SAU khi tuyen da xep cho no. May chu chan ca chot ke hoach
                             lan tai xe nhan hang voi xe do; nhan nay de dieu phoi vien biet truoc.
                         -->
-                        <span th:if="${route.vehicle.status.name() == 'MAINTENANCE'}"
+                        <span th:if="${route.vehicle.status.name() == 'MAINTENANCE' and !departed}"
                               class="status-tag status-tag-danger"
                               th:title="${route.status.name() == 'DRAFT'}
                                         ? 'Không chốt được kế hoạch này. Bỏ chọn xe đó rồi chạy lại phân tuyến.'
@@ -394,8 +394,9 @@
                         </div>
 
                         <!-- Chi mo hop thoai xac nhan o cuoi trang, khong gui gi len may chu.
-                             Duong dan huy cua dung tuyen nay di theo data-cancel-url -->
-                        <button th:if="${isDispatcher}" type="button" class="btn btn-outline-danger push-right"
+                             Duong dan huy cua dung tuyen nay di theo data-cancel-url.
+                             Tuyen da roi kho khong huy duoc, phai theo luong su co (BR04-10) -->
+                        <button th:if="${isDispatcher and !departed}" type="button" class="btn btn-outline-danger push-right"
                                 data-bs-toggle="modal" data-bs-target="#cancel-route-modal"
                                 th:attr="data-cancel-url=@{/routing/routes/{id}/cancel(id=${route.id})},
                                          data-route-code=${route.code}">Hủy tuyến</button>
@@ -432,7 +433,18 @@
                                     <div>
                                         <a th:href="@{/orders/{id}(id=${stop.order.id})}"
                                            th:text="${stop.order.customer.name}">Siêu thị An Phát</a>
-                                        <div class="small text-sub" th:text="${stop.order.code}">MP2610300008</div>
+                                        <div class="small text-sub">
+                                            <span th:text="${stop.order.code}">MP2610300008</span>
+                                            <!-- Tai xe da nhan hang thi hien trang thai tung don: Dang giao,
+                                                 Da giao, Giao that bai, Hoan. Truoc luc do don nao cung la
+                                                 "Da phan tuyen", hien ra chi them nhieu -->
+                                            <span th:if="${departed}" class="status-tag ms-1"
+                                                  th:classappend="${stop.order.status.name() == 'DELIVERED'} ? 'status-tag-success'
+                                                                : (${stop.order.status.name() == 'FAILED'} ? 'status-tag-danger'
+                                                                : (${stop.order.status.name() == 'POSTPONED'} ? 'status-tag-warning'
+                                                                : (${stop.order.status.name() == 'DELIVERING'} ? 'status-tag-info' : 'status-tag-muted')))"
+                                                  th:text="${stop.order.status.displayName}">Đang giao</span>
+                                        </div>
                                     </div>
                                 </div>
                             </td>
