@@ -1924,6 +1924,98 @@ input.driver-input-minutes { width: 88px; height: 44px; text-align: center; font
 .donut-legend i.slice-postponed, .legend-dot.slice-postponed { color: var(--warning); }
 .donut-legend i.slice-in-progress, .legend-dot.slice-in-progress { color: var(--blue-500); }
 
+/* ============ Reports: RPT-02 / RPT-06 the bieu do tron + bang ty le ============ */
+
+/* Hai the nua man cao bang nhau (RPT-06). RPT-02 dung .report-tables vi the ly do ngan hon */
+.report-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+@media (max-width: 1199px) {
+  .report-pair { grid-template-columns: 1fr; }
+}
+
+/* Than the: bieu do tron ben trai, bang ty le ben phai, xuong dong khi hep */
+.report-donut-body {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding: 16px 16px 16px 20px;
+}
+.report-donut-body > table { flex: 1 1 280px; }
+
+/* Ban nho hon cua .donut-chart: vong day hon, chu giua to hon theo don vi viewBox (240)
+   de sau khi thu nho van doc duoc — 34 don vi o 180px la khoang 25px tren man hinh.
+   Vong 30 don vi chua lai long trong rong 130, vua dong chu "giao thanh cong" */
+.report-donut {
+  width: 180px;
+  height: 180px;
+}
+.report-donut .donut-track,
+.report-donut .donut-slice { stroke-width: 30; }
+.report-donut .donut-centre-value { font-size: 34px; }
+.report-donut .donut-centre-label { font-size: 15px; }
+
+/* Bang ty le nam trong the: co vien rieng de tach khoi bieu do, dong tong nen xanh nhat */
+.share-table {
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  font-size: var(--fs-label);
+}
+.share-table > :not(caption) > * > * {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--surface-header);
+  background: #FFFFFF;
+  box-shadow: none;
+}
+.share-table > thead > tr > th {
+  color: var(--text-secondary);
+  font-weight: 600;
+  border-bottom-color: var(--border);
+}
+.share-table > tfoot > tr > * {
+  background: color-mix(in srgb, var(--blue-100) 70%, #FFFFFF);
+  font-weight: 600;
+  border-bottom-width: 0;
+}
+.share-table .num { width: 82px; }
+
+/* Thanh ty le trong bang ly do that bai: mong va tron dau hon thanh cu */
+.report-table .share-bar { height: 7px; border-radius: 4px; }
+.report-table .share-bar-fill { border-radius: 4px; }
+
+/* RPT-06 — loai su co: mot day mau cham, dam nhat la loai gap nhieu nhat ky nay (ReportService
+   gan slice-rank-1..4 theo thu hang). Mau theo thu hang chu khong theo loai, vi day mau
+   dam -> nhat tu no da noi "nhieu -> it" */
+.slice-rank-1 { stroke: #3D4F9F; color: #3D4F9F; }
+.slice-rank-2 { stroke: #7480C8; color: #7480C8; }
+.slice-rank-3 { stroke: #A7B0DE; color: #A7B0DE; }
+.slice-rank-4 { stroke: #D2D7EE; color: #D2D7EE; }
+
+/* RPT-06 — cach xu ly: tu lui gio la viec he thong tu lam nen mau xam nhat; cho xu ly mau do
+   vi la viec con dang do */
+.slice-handling-delay    { stroke: #A3B5C7; color: #A3B5C7; }
+.slice-handling-rescue   { stroke: #1F6E8C; color: #1F6E8C; }
+.slice-handling-insert   { stroke: #4BA6C2; color: #4BA6C2; }
+.slice-handling-postpone { stroke: #E0A030; color: #E0A030; }
+.slice-handling-manual   { stroke: #7D5BA6; color: #7D5BA6; }
+.slice-handling-pending  { stroke: var(--danger); color: var(--danger); }
+
+/* Muc "Khong the tiep tuc" to do trong bang chi tiet su co. Phai kem .report-table: Bootstrap
+   to mau chu cho moi o bang bang mot luat co do uu tien cao hon mot class don */
+.report-table .severity-critical { color: var(--danger); }
+
+/* Lien ket trong bang bao cao (ma tuyen, Xem): chu xanh, chi gach chan khi re chuot */
+.report-table a { color: var(--blue-500); text-decoration: none; }
+.report-table a:hover { text-decoration: underline; }
+
 /* Inline share bar in the failure-reason table */
 .share-bar {
   height: 9px;

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<!-- SCR-14 — RPT-06 Thong ke su co (CN-08-08). -->
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: main('Thống kê sự cố', ~{::content})}">
+<body>
+
+<div th:fragment="content">
+
+    <nav th:replace="~{fragments/page-header :: breadcrumb(
+             sectionLabel = 'Báo cáo',
+             sectionPath  = '/reports',
+             current      = 'Sự cố')}"></nav>
+
+    <div class="report-canvas">
+
+        <div th:replace="~{fragments/report-tabs :: tabs(
+                 active   = 'incidents',
+                 fromDate = ${fromDate},
+                 toDate   = ${toDate})}"></div>
+
+        <div class="report-filter">
+            <form th:action="@{/reports/incidents}" method="get" class="report-filter-form">
+                <div>
+                    <label for="fromDate" class="form-label">Từ ngày</label>
+                    <input type="date" id="fromDate" name="fromDate"
+                           class="form-control report-filter-date"
+                           th:value="${fromDate}">
+                </div>
+                <div>
+                    <label for="toDate" class="form-label">Đến ngày</label>
+                    <input type="date" id="toDate" name="toDate"
+                           class="form-control report-filter-date"
+                           th:value="${toDate}">
+                </div>
+                <button type="submit" class="btn btn-primary report-filter-submit">Xem báo cáo</button>
+            </form>
+
+            <!-- CN-08-05: tai dung khoang ngay dang xem -->
+            <a class="btn btn-export push-right"
+               th:href="@{/reports/incidents/excel(fromDate=${fromDate}, toDate=${toDate})}">
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M8 2v8m0 0L4.5 6.5M8 10l3.5-3.5M2.5 13.5h11" fill="none"
+                          stroke="currentColor" stroke-width="1.6"
+                          stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Xuất Excel
+            </a>
+        </div>
+
+        <div th:if="${report.empty}" class="report-card report-card-body">
+            <div class="text-sub">
+                Không có sự cố nào được báo trong khoảng
+                <strong th:text="${#temporals.format(fromDate, 'dd/MM/yyyy')}">01/08/2026</strong> –
+                <strong th:text="${#temporals.format(toDate, 'dd/MM/yyyy')}">27/08/2026</strong>.
+            </div>
+        </div>
+
+        <div th:unless="${report.empty}">
+
+            <div class="report-pair">
+
+                <!-- ============ Su co theo loai ============ -->
+                <section class="report-card">
+                    <h2 class="report-card-head">Sự cố theo loại</h2>
+                    <div class="report-donut-body">
+                        <svg th:replace="~{reports/incidents :: donut(
+                                 chart = ${report.typeChart},
+                                 value = ${report.incidentCount},
+                                 label = 'lần sự cố',
+                                 title = 'Biểu đồ tròn sự cố theo loại')}"></svg>
+
+                        <table th:replace="~{reports/incidents :: share-table(
+                                   rows       = ${report.typeRows},
+                                   heading    = 'Loại sự cố',
+                                   totalLabel = 'Tổng sự cố',
+                                   total      = ${report.incidentCount})}"></table>
+                    </div>
+                </section>
+
+                <!-- ============ Phuong an xu ly ============ -->
+                <section class="report-card">
+                    <h2 class="report-card-head">Phương án xử lý</h2>
+                    <div class="report-donut-body">
+                        <!-- Vong tron gom ca su co dang cho; so o giua chi dem cai da xu ly xong -->
+                        <svg th:replace="~{reports/incidents :: donut(
+                                 chart = ${report.handlingChart},
+                                 value = ${report.resolvedCount},
+                                 label = 'đã xử lý',
+                                 title = 'Biểu đồ tròn phương án xử lý sự cố')}"></svg>
+
+                        <table th:replace="~{reports/incidents :: share-table(
+                                   rows       = ${report.handlingRows},
+                                   heading    = 'Phương án',
+                                   totalLabel = 'Tổng',
+                                   total      = ${report.incidentCount})}"></table>
+                    </div>
+                </section>
+            </div>
+
+            <!-- ============ Chi tiet tung su co ============ -->
+            <section class="report-card">
+                <h2 class="report-card-head">Chi tiết sự cố theo tuyến</h2>
+                <table class="table report-table align-middle">
+                    <thead>
+                    <tr>
+                        <th style="width: 150px;">Thời điểm</th>
+                        <th style="width: 130px;">Tuyến</th>
+                        <th>Loại sự cố</th>
+                        <th>Mức độ</th>
+                        <th>Phương án xử lý</th>
+                        <th class="num" style="width: 130px;">Đơn ảnh hưởng</th>
+                        <th class="num" style="width: 130px;">Km phát sinh</th>
+                        <th style="width: 100px;">Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="row : ${report.incidents}">
+                        <td th:text="${#temporals.format(row.reportedAt, 'HH:mm dd/MM/yyyy')}">08:42 30/10/2026</td>
+                        <!-- Ma tuyen mo man Theo doi dung ngay va dung tuyen do -->
+                        <td>
+                            <a th:href="@{/tracking(date=${row.routeDate}, route=${row.routeCode})}"
+                               th:text="${row.routeCode}">TT26103001</a>
+                        </td>
+                        <td th:text="${row.type.displayName}">Tắc đường</td>
+                        <td th:text="${row.severity.displayName}"
+                            th:classappend="${row.severity.name() == 'CANNOT_CONTINUE'} ? 'severity-critical'">Vẫn tiếp tục được</td>
+                        <td>
+                            <span th:if="${row.pending}" class="status-tag status-tag-danger"
+                                  th:text="${row.handling}">Chờ xử lý</span>
+                            <span th:unless="${row.pending}" th:text="${row.handling}">Tự lùi giờ dự kiến 25 phút</span>
+                        </td>
+                        <td class="num" th:text="${row.affectedOrderCount}">4</td>
+                        <!-- Muc nhe khong co phuong an nao nen khong co km phat sinh: ghi gach, khong ghi 0 -->
+                        <td class="num"
+                            th:text="${row.extraDistance != null}
+                                     ? ${#numbers.formatDecimal(row.extraDistance / 1000, 1, 'POINT', 1, 'COMMA')}
+                                     : '—'">—</td>
+                        <td><a th:href="@{/incidents/{id}(id=${row.incidentId})}">Xem</a></td>
+                    </tr>
+                    </tbody>
+                    <tfoot>
+                    <tr>
+                        <td colspan="5">Toàn kỳ</td>
+                        <td class="num" th:text="${report.affectedOrderCount}">34</td>
+                        <td class="num"
+                            th:text="${#numbers.formatDecimal(report.extraDistance / 1000, 1, 'POINT', 1, 'COMMA')}">33,5</td>
+                        <td></td>
+                    </tr>
+                    </tfoot>
+                </table>
+            </section>
+        </div>
+    </div>
+
+</div>
+
+<!--
+    Hai manh dung chung cho hai the tren. Cung kieu ve voi bieu do RPT-02 (xem dto/DonutChart):
+    moi mieng la mot vong tron, bot 2 don vi o cuoi de lo khe trang giua hai mieng ke nhau.
+-->
+<svg th:fragment="donut(chart, value, label, title)"
+     class="donut-chart report-donut" viewBox="0 0 240 240" role="img"
+     th:attr="aria-label=${title}"
+     th:with="gap=${chart.slices.size() > 1 ? 2.0 : 0.0}">
+    <circle class="donut-track" cx="120" cy="120" r="80"></circle>
+    <circle th:each="slice : ${chart.slices}"
+            th:classappend="${slice.styleClass}"
+            class="donut-slice" cx="120" cy="120" r="80"
+            th:attr="stroke-dasharray=${slice.dashLength > gap * 2 ? slice.dashLength - gap : slice.dashLength}
+                                      + ' ' + ${slice.dashLength > gap * 2 ? slice.dashGap + gap : slice.dashGap},
+                     stroke-dashoffset=${slice.dashOffset}"></circle>
+    <text class="donut-centre-value" x="120" y="122" text-anchor="middle" th:text="${value}">12</text>
+    <text class="donut-centre-label" x="120" y="146" text-anchor="middle" th:text="${label}">lần sự cố</text>
+</svg>
+
+<table th:fragment="share-table(rows, heading, totalLabel, total)" class="share-table">
+    <thead>
+    <tr>
+        <th th:text="${heading}">Loại sự cố</th>
+        <th class="num">Số lần</th>
+        <th class="num">Tỷ lệ</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="row : ${rows}">
+        <td>
+            <i class="legend-dot" th:classappend="${row.styleClass}"></i>
+            <span th:text="${row.label}">Tắc đường</span>
+        </td>
+        <td class="num" th:text="${row.count}">6</td>
+        <td class="num" th:text="${#numbers.formatDecimal(row.share, 1, 'POINT', 1, 'COMMA')} + '%'">50,0%</td>
+    </tr>
+    </tbody>
+    <tfoot>
+    <tr>
+        <td th:text="${totalLabel}">Tổng sự cố</td>
+        <td class="num" th:text="${total}">12</td>
+        <td class="num">100,0%</td>
+    </tr>
+    </tfoot>
+</table>
+
+</body>
+</html>

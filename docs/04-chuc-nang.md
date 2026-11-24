@@ -366,6 +366,7 @@ Mọi báo cáo có nút xuất, file chứa dữ liệu chi tiết theo bộ l�
 ### ○ CN-08-06 RPT-04 Hiệu suất phương tiện
 ### ○ CN-08-07 RPT-05 Hiệu suất tài xế
 ### ○ CN-08-08 RPT-06 Thống kê sự cố
+Đã làm (`/reports/incidents`). Sự cố theo loại và theo phương án xử lý (hai biểu đồ tròn), bảng chi tiết từng lần: số đơn ảnh hưởng, km phát sinh. Lọc theo thời điểm báo sự cố. Có xuất Excel.
 
 ---
 

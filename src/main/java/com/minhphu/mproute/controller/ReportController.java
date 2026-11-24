@@ -23,9 +23,10 @@ import java.time.temporal.ChronoUnit;
 /**
  * SCR-14 — Man hinh bao cao (nhom 8).
  *
- * Ba bao cao, moi cai mot duong dan rieng:
+ * Bon bao cao, moi cai mot duong dan rieng:
  *   /reports/orders        RPT-01 thong ke don hang     (CN-08-01)
  *   /reports/delivery      RPT-02 ty le giao thanh cong (CN-08-02)
+ *   /reports/incidents     RPT-06 thong ke su co        (CN-08-08)
  *   /reports/optimization  RPT-03 hieu qua toi uu       (CN-08-03) — quan trong nhat
  *
  * /reports tro thang vao RPT-03 chu khong vao RPT-01: mo menu Bao cao ra la thay ngay
@@ -91,6 +92,21 @@ public class ReportController {
         model.addAttribute("report", report);
         addRange(model, range);
         return "reports/delivery";
+    }
+
+    /** RPT-06 — su co theo loai, theo cach xu ly, va chi tiet tung lan (CN-08-08). */
+    @GetMapping("/incidents")
+    public String incidentReport(@RequestParam(required = false)
+                                 @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+                                 @RequestParam(required = false)
+                                 @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+                                 Model model) {
+
+        LocalDate[] range = resolveRange(fromDate, toDate, model);
+
+        model.addAttribute("report", reportService.incidentReport(range[0], range[1]));
+        addRange(model, range);
+        return "reports/incidents";
     }
 
     /**
@@ -159,6 +175,21 @@ public class ReportController {
         byte[] workbook = reportExcelExporter.exportDeliveryReport(
                 reportService.deliveryReport(range[0], range[1]), range[0], range[1]);
         return download(workbook, ReportExcelExporter.fileName("bao-cao-ty-le-giao", range[0], range[1]));
+    }
+
+    @GetMapping("/incidents/excel")
+    public ResponseEntity<byte[]> exportIncidentReport(
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            Model model) {
+
+        LocalDate[] range = resolveRange(fromDate, toDate, model);
+
+        byte[] workbook = reportExcelExporter.exportIncidentReport(
+                reportService.incidentReport(range[0], range[1]), range[0], range[1]);
+        return download(workbook, ReportExcelExporter.fileName("bao-cao-su-co", range[0], range[1]));
     }
 
     @GetMapping("/optimization/excel")

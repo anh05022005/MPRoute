@@ -1,6 +1,7 @@
 package com.minhphu.mproute.service;
 
 import com.minhphu.mproute.dto.DeliveryReport;
+import com.minhphu.mproute.dto.IncidentReport;
 import com.minhphu.mproute.dto.OptimizationReport;
 import com.minhphu.mproute.dto.OrderReport;
 import com.minhphu.mproute.dto.ProductBoxCount;
@@ -30,7 +31,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /**
- * Xuat ba bao cao ra file .xlsx (CN-08-05, BR08-05).
+ * Xuat bon bao cao ra file .xlsx (CN-08-05, BR08-05).
  *
  * MOI FILE TU GIAI THICH DUOC BO LOC CUA NO. Dong dau moi trang tinh ghi ro ten bao cao
  * va khoang ngay — file Excel roi khoi phan mem thi khong con man hinh nao noi ho no la
@@ -178,6 +179,75 @@ public class ReportExcelExporter {
         } catch (IOException failed) {
             throw new UncheckedIOException("Không tạo được file Excel báo cáo tỷ lệ giao", failed);
         }
+    }
+
+    // ==================== RPT-06 ====================
+
+    public byte[] exportIncidentReport(IncidentReport report, LocalDate fromDate, LocalDate toDate) {
+        try (Workbook workbook = new XSSFWorkbook()) {
+
+            Styles styles = new Styles(workbook);
+
+            Sheet sheet = workbook.createSheet("Chi tiết sự cố");
+            int rowIndex = writeTitle(sheet, styles, "Chi tiết sự cố theo tuyến", fromDate, toDate, 7);
+            rowIndex = writeHeader(sheet, styles, rowIndex,
+                    "Thời điểm", "Tuyến", "Loại sự cố", "Mức độ", "Phương án xử lý",
+                    "Đơn ảnh hưởng", "Km phát sinh");
+
+            for (IncidentReport.IncidentRow row : report.incidents()) {
+                Row sheetRow = sheet.createRow(rowIndex++);
+                text(sheetRow, 0, row.reportedAt().format(DATE_TIME), styles.text);
+                text(sheetRow, 1, row.routeCode(), styles.text);
+                text(sheetRow, 2, row.type().getDisplayName(), styles.text);
+                text(sheetRow, 3, row.severity().getDisplayName(), styles.text);
+                text(sheetRow, 4, row.handling(), styles.text);
+                number(sheetRow, 5, row.affectedOrderCount(), styles.integer);
+                // De trong chu khong ghi 0: su co muc nhe khong co phuong an nao de ma phat sinh km
+                if (row.extraDistance() != null) {
+                    number(sheetRow, 6, toKilometres(row.extraDistance()), styles.decimal);
+                }
+            }
+
+            Row totalRow = sheet.createRow(rowIndex);
+            text(totalRow, 0, "Toàn kỳ", styles.totalText);
+            for (int column = 1; column <= 4; column++) {
+                text(totalRow, column, "", styles.totalText);
+            }
+            number(totalRow, 5, report.affectedOrderCount(), styles.totalInteger);
+            number(totalRow, 6, toKilometres(report.extraDistance()), styles.totalDecimal);
+            autoSize(sheet, 7);
+
+            Sheet summary = workbook.createSheet("Theo loại và phương án");
+            int summaryRow = writeTitle(summary, styles, "Sự cố theo loại và phương án xử lý",
+                    fromDate, toDate, 3);
+            summaryRow = writeShareTable(summary, styles, summaryRow, "Loại sự cố",
+                    report.typeRows(), "Tổng sự cố", report.incidentCount());
+            summaryRow++;
+            writeShareTable(summary, styles, summaryRow, "Phương án",
+                    report.handlingRows(), "Tổng", report.incidentCount());
+            autoSize(summary, 3);
+
+            return toBytes(workbook);
+        } catch (IOException failed) {
+            throw new UncheckedIOException("Không tạo được file Excel báo cáo sự cố", failed);
+        }
+    }
+
+    /** Mot bang ba cot nhan - so lan - ty le, kem dong tong. Tra ve dong trong dau tien sau bang. */
+    private int writeShareTable(Sheet sheet, Styles styles, int rowIndex, String heading,
+                                List<IncidentReport.ShareRow> rows, String totalLabel, long total) {
+        rowIndex = writeHeader(sheet, styles, rowIndex, heading, "Số lần", "Tỷ lệ (%)");
+        for (IncidentReport.ShareRow row : rows) {
+            Row sheetRow = sheet.createRow(rowIndex++);
+            text(sheetRow, 0, row.label(), styles.text);
+            number(sheetRow, 1, row.count(), styles.integer);
+            number(sheetRow, 2, row.share(), styles.decimal);
+        }
+        Row totalRow = sheet.createRow(rowIndex++);
+        text(totalRow, 0, totalLabel, styles.totalText);
+        number(totalRow, 1, total, styles.totalInteger);
+        number(totalRow, 2, total > 0 ? 100.0 : 0, styles.totalDecimal);
+        return rowIndex;
     }
 
     // ==================== RPT-03 ====================

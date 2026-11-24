@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-    Thanh chuyen giua ba bao cao cua nhom 8.
+    Thanh chuyen giua bon bao cao cua nhom 8.
 
     Cach dung:
         <div th:replace="~{fragments/report-tabs :: tabs(
@@ -23,6 +23,10 @@
     <li>
         <a th:href="@{/reports/delivery(fromDate=${fromDate}, toDate=${toDate})}"
            th:classappend="${active == 'delivery'} ? 'is-active'">Tỷ lệ giao thành công</a>
+    </li>
+    <li>
+        <a th:href="@{/reports/incidents(fromDate=${fromDate}, toDate=${toDate})}"
+           th:classappend="${active == 'incidents'} ? 'is-active'">Sự cố</a>
     </li>
     <li>
         <a th:href="@{/reports/optimization(fromDate=${fromDate}, toDate=${toDate})}"

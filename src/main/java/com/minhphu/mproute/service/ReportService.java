@@ -2,12 +2,20 @@ package com.minhphu.mproute.service;
 
 import com.minhphu.mproute.dto.DailyOrderCount;
 import com.minhphu.mproute.dto.DeliveryReport;
+import com.minhphu.mproute.dto.DonutChart;
 import com.minhphu.mproute.dto.FailureReasonCount;
+import com.minhphu.mproute.dto.IncidentReport;
 import com.minhphu.mproute.dto.OptimizationReport;
 import com.minhphu.mproute.dto.OrderReport;
 import com.minhphu.mproute.dto.OrderStatusCount;
 import com.minhphu.mproute.dto.ProductBoxCount;
+import com.minhphu.mproute.entity.Incident;
 import com.minhphu.mproute.entity.OptimizationResult;
+import com.minhphu.mproute.entity.RouteStop;
+import com.minhphu.mproute.entity.enums.IncidentStatus;
+import com.minhphu.mproute.entity.enums.IncidentType;
+import com.minhphu.mproute.entity.enums.SolutionType;
+import com.minhphu.mproute.repository.IncidentRepository;
 import com.minhphu.mproute.repository.OptimizationResultRepository;
 import com.minhphu.mproute.entity.enums.FailureReason;
 import com.minhphu.mproute.entity.enums.OrderStatus;
@@ -26,6 +34,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.WeekFields;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -41,6 +50,7 @@ import java.util.Set;
  *   RPT-01 (CN-08-01) — LAM DUOC BAO NHIEU: so don, so kg, so thung moi mat hang
  *   RPT-02 (CN-08-02) — GIAO CO TRON KHONG: ty le thanh cong va ly do that bai
  *   RPT-03 (CN-08-03) — THUAT TOAN GIUP DUOC GI: muc giam so voi hai moc
+ *   RPT-06 (CN-08-08) — SU CO GI, XU LY RA SAO: theo loai, theo phuong an, tung lan
  *
  * RPT-03 la bao cao quan trong nhat va la muc "tuyet doi khong cat" cua docs/04.
  *
@@ -90,6 +100,7 @@ public class ReportService {
     private final RouteRepository routeRepository;
     private final OrderRepository orderRepository;
     private final RouteStopRepository routeStopRepository;
+    private final IncidentRepository incidentRepository;
 
     /**
      * RPT-03 — bang hieu qua toi uu theo ngay, kem dong trung binh toan ky (CN-08-03).
@@ -474,7 +485,10 @@ public class ReportService {
                 percentOf(delivered, routed),
                 percentOf(failed, routed),
                 percentOf(postponed, routed),
-                donutChartOf(statusRows));
+                donutChartOf(statusRows.stream()
+                        .map(row -> new DonutChart.Part(row.status().getDisplayName(),
+                                row.orderCount(), row.share(), row.styleClass()))
+                        .toList()));
     }
 
     private DeliveryReport.StatusRow statusRow(OrderStatus status, long count, long total,
@@ -493,23 +507,186 @@ public class ReportService {
      * mieng thu hai bat dau ngay sau mieng thu nhat thi phai lui offset di dung do dai
      * mieng thu nhat. Dat dau duong la cac mieng chong len nhau.
      */
-    private DeliveryReport.DonutChart donutChartOf(List<DeliveryReport.StatusRow> statusRows) {
+    private DonutChart donutChartOf(List<DonutChart.Part> parts) {
 
         double circumference = 2 * Math.PI * DONUT_RADIUS;
 
-        List<DeliveryReport.DonutChart.Slice> slices = new ArrayList<>();
+        List<DonutChart.Slice> slices = new ArrayList<>();
         double consumed = 0;
-        for (DeliveryReport.StatusRow row : statusRows) {
-            if (row.orderCount() == 0) {
+        for (DonutChart.Part part : parts) {
+            if (part.value() == 0) {
                 continue;   // mieng 0% ve ra chi la mot cham mau vo nghia
             }
-            double dashLength = circumference * row.share() / 100.0;
-            slices.add(new DeliveryReport.DonutChart.Slice(
-                    row.status().getDisplayName(), row.orderCount(), row.share(), row.styleClass(),
+            double dashLength = circumference * part.share() / 100.0;
+            slices.add(new DonutChart.Slice(
+                    part.label(), part.value(), part.share(), part.styleClass(),
                     dashLength, circumference - dashLength, -consumed));
             consumed += dashLength;
         }
-        return new DeliveryReport.DonutChart(slices, circumference);
+        return new DonutChart(slices, circumference);
+    }
+
+    // ==================== RPT-06 Thong ke su co (CN-08-08) ====================
+
+    /**
+     * Nhom cach xu ly cua bieu do thu hai.
+     *
+     * Muc nhe khong co phuong an nao — he thong tu lui gio du kien (BR06-04) — nhung do van la
+     * mot cach xu ly, va la cach hay gap nhat. Bo no ra thi bieu do chi con ke cac su co nang.
+     *
+     * alwaysShown: bon cach chinh luon co dong ke ca khi bang 0, de doc bang biet ngay "ky nay
+     * khong phai hoan don nao". Thu cong va cho xu ly chi hien khi co.
+     */
+    private enum Handling {
+        DELAY("Tự lùi giờ dự kiến", "slice-handling-delay", true),
+        RESCUE_VEHICLE(SolutionType.A_RESCUE_VEHICLE.getDisplayName(), "slice-handling-rescue", true),
+        INSERT_OTHER_ROUTE(SolutionType.B_INSERT_OTHER_ROUTE.getDisplayName(), "slice-handling-insert", true),
+        POSTPONE(SolutionType.C_POSTPONE.getDisplayName(), "slice-handling-postpone", true),
+        MANUAL(SolutionType.MANUAL.getDisplayName(), "slice-handling-manual", false),
+        PENDING("Chờ xử lý", "slice-handling-pending", false);
+
+        private final String label;
+        private final String styleClass;
+        private final boolean alwaysShown;
+
+        Handling(String label, String styleClass, boolean alwaysShown) {
+            this.label = label;
+            this.styleClass = styleClass;
+            this.alwaysShown = alwaysShown;
+        }
+    }
+
+    /**
+     * RPT-06 — su co theo loai, theo cach xu ly, va chi tiet tung lan (CN-08-08).
+     *
+     * Loc theo thoi diem BAO su co. toDate tinh tron ngay nen moc tren la 0 gio ngay hom sau.
+     */
+    @Transactional(readOnly = true)
+    public IncidentReport incidentReport(LocalDate fromDate, LocalDate toDate) {
+
+        List<Incident> incidents = incidentRepository.findForReport(
+                fromDate.atStartOfDay(), toDate.plusDays(1).atStartOfDay());
+
+        List<IncidentReport.IncidentRow> rows = new ArrayList<>();
+        Map<IncidentType, Long> countByType = new EnumMap<>(IncidentType.class);
+        Map<Handling, Long> countByHandling = new EnumMap<>(Handling.class);
+        long affectedTotal = 0;
+        double extraDistanceTotal = 0;
+        long resolved = 0;
+
+        for (Incident incident : incidents) {
+            long affected = affectedOrderCountOf(incident);
+            Handling handling = handlingOf(incident);
+
+            rows.add(new IncidentReport.IncidentRow(
+                    incident.getId(),
+                    incident.getReportedAt(),
+                    incident.getRoute().getCode(),
+                    incident.getRoute().getDeliveryDate(),
+                    incident.getIncidentType(),
+                    incident.getSeverity(),
+                    handlingText(incident),
+                    handling == Handling.PENDING,
+                    affected,
+                    incident.getExtraDistance()));
+
+            countByType.merge(incident.getIncidentType(), 1L, Long::sum);
+            countByHandling.merge(handling, 1L, Long::sum);
+            affectedTotal += affected;
+            extraDistanceTotal += orZero(incident.getExtraDistance());
+            if (handling != Handling.PENDING) {
+                resolved++;
+            }
+        }
+        long total = incidents.size();
+
+        /*
+         * Loai su co xep tu nhieu toi it, mau dam dan theo thu hang: mau dam nhat luon la loai
+         * hay gap nhat ky nay. sort cua List la sort on dinh, nen hai loai bang nhau giu thu tu
+         * khai bao trong enum chu khong nhay lung tung giua hai lan xem.
+         */
+        List<IncidentType> types = new ArrayList<>(List.of(IncidentType.values()));
+        types.sort(Comparator.comparing((IncidentType type) -> countByType.getOrDefault(type, 0L))
+                .reversed());
+
+        List<IncidentReport.ShareRow> typeRows = new ArrayList<>();
+        for (int rank = 0; rank < types.size(); rank++) {
+            long count = countByType.getOrDefault(types.get(rank), 0L);
+            typeRows.add(new IncidentReport.ShareRow(types.get(rank).getDisplayName(), count,
+                    percentOf(count, total), "slice-rank-" + (rank + 1)));
+        }
+
+        List<IncidentReport.ShareRow> handlingRows = new ArrayList<>();
+        for (Handling handling : Handling.values()) {
+            long count = countByHandling.getOrDefault(handling, 0L);
+            if (count > 0 || handling.alwaysShown) {
+                handlingRows.add(new IncidentReport.ShareRow(handling.label, count,
+                        percentOf(count, total), handling.styleClass));
+            }
+        }
+
+        return new IncidentReport(rows, typeRows, handlingRows, total, resolved,
+                affectedTotal, extraDistanceTotal,
+                donutChartOf(toParts(typeRows)),
+                donutChartOf(toParts(handlingRows)));
+    }
+
+    /**
+     * So don bi anh huong = so diem cua tuyen CHUA CO KET QUA luc su co xay ra.
+     *
+     * Su co khong luu con so nay, va cung khong dem lai duoc bang trang thai hien tai: xu ly
+     * xong thi cac diem do da giao (muc nhe, phuong an A) hoac da sang POSTPONED (phuong an C).
+     * Nhung diem nao da co ket qua cung co actual_arrival — luc tai xe bam nut, hoac luc dieu
+     * phoi chon hoan. Bam TRUOC luc bao su co la xong tu truoc, khong bi anh huong; bam sau
+     * hoac chua bam chinh la danh sach "diem con lai" ma IncidentService dung luc do.
+     *
+     * Gioi han: phuong an B chuyen han diem sang tuyen khac nen o day se dem thieu. B dang
+     * tat (docs/09 muc A14) nen chua gap truong hop nay.
+     */
+    private long affectedOrderCountOf(Incident incident) {
+        long count = 0;
+        for (RouteStop stop : incident.getRoute().getStops()) {
+            if (stop.getActualArrival() == null
+                    || stop.getActualArrival().isAfter(incident.getReportedAt())) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private Handling handlingOf(Incident incident) {
+        if (incident.getStatus() == IncidentStatus.PENDING) {
+            return Handling.PENDING;
+        }
+        if (incident.getAppliedSolution() == null) {
+            return Handling.DELAY;
+        }
+        return switch (incident.getAppliedSolution()) {
+            case A_RESCUE_VEHICLE -> Handling.RESCUE_VEHICLE;
+            case B_INSERT_OTHER_ROUTE -> Handling.INSERT_OTHER_ROUTE;
+            case C_POSTPONE -> Handling.POSTPONE;
+            case MANUAL -> Handling.MANUAL;
+        };
+    }
+
+    /** Cung cau chu voi cot "Cach xu ly" cua danh sach su co (incidents.html). */
+    private String handlingText(Incident incident) {
+        if (incident.getStatus() == IncidentStatus.PENDING) {
+            return Handling.PENDING.label;
+        }
+        if (incident.getAppliedSolution() != null) {
+            return incident.getAppliedSolution().getDisplayName();
+        }
+        if (incident.getDelayMinutes() != null) {
+            return "Tự lùi giờ dự kiến " + incident.getDelayMinutes() + " phút";
+        }
+        return "—";
+    }
+
+    private List<DonutChart.Part> toParts(List<IncidentReport.ShareRow> rows) {
+        return rows.stream()
+                .map(row -> new DonutChart.Part(row.label(), row.count(), row.share(), row.styleClass()))
+                .toList();
     }
 
     private long countOf(Map<OrderStatus, Long> countByStatus, OrderStatus status) {
