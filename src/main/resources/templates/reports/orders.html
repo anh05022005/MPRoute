@@ -12,184 +12,218 @@
              sectionPath  = '/reports',
              current      = 'Thống kê đơn hàng')}"></nav>
 
-    <div th:replace="~{fragments/report-tabs :: tabs(
-             active   = 'orders',
-             fromDate = ${fromDate},
-             toDate   = ${toDate})}"></div>
+    <!-- Nen xam, cac khoi la the trang noi len tren -->
+    <div class="report-canvas">
 
-    <div class="toolbar">
-        <form th:action="@{/reports/orders}" method="get" class="d-flex align-items-end gap-2">
-            <div>
-                <label for="fromDate" class="form-label mb-1 small">Từ ngày</label>
-                <input type="date" id="fromDate" name="fromDate"
-                       class="form-control form-control-sm" style="width: 170px;"
-                       th:value="${fromDate}">
-            </div>
-            <div>
-                <label for="toDate" class="form-label mb-1 small">Đến ngày</label>
-                <input type="date" id="toDate" name="toDate"
-                       class="form-control form-control-sm" style="width: 170px;"
-                       th:value="${toDate}">
-            </div>
-            <div>
-                <label for="grouping" class="form-label mb-1 small">Gộp</label>
-                <select id="grouping" name="grouping" class="form-select form-select-sm"
-                        style="width: 150px;">
-                    <option th:each="option : ${groupings}"
-                            th:value="${option}"
-                            th:text="${option.displayName}"
-                            th:selected="${option == selectedGrouping}">Theo ngày</option>
-                </select>
-            </div>
-            <button type="submit" class="btn btn-sm btn-primary">Xem báo cáo</button>
-        </form>
+        <div th:replace="~{fragments/report-tabs :: tabs(
+                 active   = 'orders',
+                 fromDate = ${fromDate},
+                 toDate   = ${toDate})}"></div>
 
-        <!-- CN-08-05: tai dung bo loc dang xem, nen mang theo ca ba tham so -->
-        <a class="btn btn-sm btn-outline-secondary push-right"
-           th:href="@{/reports/orders/excel(fromDate=${fromDate}, toDate=${toDate}, grouping=${selectedGrouping})}">
-            Xuất Excel
-        </a>
-    </div>
+        <div class="report-filter">
+            <form th:action="@{/reports/orders}" method="get" class="report-filter-form">
+                <div>
+                    <label for="fromDate" class="form-label">Từ ngày</label>
+                    <input type="date" id="fromDate" name="fromDate"
+                           class="form-control report-filter-date"
+                           th:value="${fromDate}">
+                </div>
+                <div>
+                    <label for="toDate" class="form-label">Đến ngày</label>
+                    <input type="date" id="toDate" name="toDate"
+                           class="form-control report-filter-date"
+                           th:value="${toDate}">
+                </div>
+                <div>
+                    <label for="grouping" class="form-label">Gộp theo</label>
+                    <!-- Nhan da la "Gop theo" nen bo chu "Theo" o dau displayName: "Theo ngay" -> "Ngay" -->
+                    <select id="grouping" name="grouping" class="form-select report-filter-grouping">
+                        <option th:each="option : ${groupings}"
+                                th:value="${option}"
+                                th:text="${#strings.capitalize(#strings.replace(option.displayName, 'Theo ', ''))}"
+                                th:selected="${option == selectedGrouping}">Ngày</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary report-filter-submit">Xem báo cáo</button>
+            </form>
 
-    <div th:if="${report.empty}" class="panel">
-        <div class="text-sub small">
-            Không có đơn hàng nào trong khoảng
-            <strong th:text="${#temporals.format(fromDate, 'dd/MM/yyyy')}">01/08/2026</strong> –
-            <strong th:text="${#temporals.format(toDate, 'dd/MM/yyyy')}">27/08/2026</strong>.
+            <!-- CN-08-05: tai dung bo loc dang xem, nen mang theo ca ba tham so -->
+            <a class="btn btn-export push-right"
+               th:href="@{/reports/orders/excel(fromDate=${fromDate}, toDate=${toDate}, grouping=${selectedGrouping})}">
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M8 2v8m0 0L4.5 6.5M8 10l3.5-3.5M2.5 13.5h11" fill="none"
+                          stroke="currentColor" stroke-width="1.6"
+                          stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Xuất Excel
+            </a>
+        </div>
+
+        <div th:if="${report.empty}" class="report-card report-card-body">
+            <div class="text-sub">
+                Không có đơn hàng nào trong khoảng
+                <strong th:text="${#temporals.format(fromDate, 'dd/MM/yyyy')}">01/08/2026</strong> –
+                <strong th:text="${#temporals.format(toDate, 'dd/MM/yyyy')}">27/08/2026</strong>.
+            </div>
+        </div>
+
+        <div th:unless="${report.empty}"
+             th:with="totals=${report.totals},
+                      groupingName=${#strings.toLowerCase(report.grouping.displayName)}">
+
+            <div class="report-overview">
+
+                <!-- ============ Tong hop ============ -->
+                <section class="report-card">
+                    <h2 class="report-card-head">Tổng hợp</h2>
+                    <dl class="summary-list report-card-body">
+                        <div>
+                            <dt>Số đơn</dt>
+                            <dd th:text="${#numbers.formatInteger(totals.orderCount, 1, 'POINT')}">114</dd>
+                        </div>
+                        <div>
+                            <dt>Số thùng</dt>
+                            <dd th:text="${#numbers.formatInteger(totals.boxCount, 1, 'POINT')}">2.453</dd>
+                        </div>
+                        <div>
+                            <dt>Tổng khối lượng</dt>
+                            <dd>
+                                <span th:text="${#numbers.formatDecimal(totals.totalWeight, 1, 'POINT', 1, 'COMMA')}">29.575,3</span>
+                                <span class="unit">kg</span>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Tổng thể tích</dt>
+                            <dd>
+                                <span th:text="${#numbers.formatDecimal(totals.totalVolume, 1, 'POINT', 3, 'COMMA')}">289,497</span>
+                                <span class="unit">m³</span>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Tổng giá trị</dt>
+                            <dd>
+                                <span th:text="${#numbers.formatDecimal(totals.totalAmount, 1, 'POINT', 0, 'COMMA')}">1.216.890.000</span>
+                                <span class="unit">đ</span>
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <!-- ============ Bieu do cot ============ -->
+                <section class="report-card report-chart-card">
+                    <div class="report-card-head d-flex align-items-baseline gap-3">
+                        <h2 class="report-card-title" th:text="'Số đơn ' + ${groupingName}">Số đơn theo ngày</h2>
+                        <span class="report-card-meta push-right"
+                              th:text="${#temporals.format(fromDate, 'dd/MM/yyyy')} + ' – ' + ${#temporals.format(toDate, 'dd/MM/yyyy')}">26/10/2026 – 24/11/2026</span>
+                    </div>
+                    <div class="report-card-body">
+                        <!-- js/order-report-chart.js ve vao day, so lieu doc tu bang #period-rows ben duoi -->
+                        <div id="order-chart" class="order-chart"
+                             th:data-from="${fromDate}"
+                             th:data-to="${toDate}"
+                             th:data-grouping="${report.grouping}"
+                             data-source="period-rows"></div>
+                    </div>
+                </section>
+            </div>
+
+            <div class="report-tables">
+
+                <!-- ============ Bang theo ky ============ -->
+                <section class="report-card">
+                    <h2 class="report-card-head" th:text="'Đơn hàng ' + ${groupingName}">Đơn hàng theo ngày</h2>
+                    <table class="table report-table align-middle">
+                        <thead>
+                        <tr>
+                            <th>Kỳ</th>
+                            <th class="num">Số đơn</th>
+                            <th class="num">Khối lượng (kg)</th>
+                            <th class="num">Thể tích (m³)</th>
+                            <th class="num">Giá trị (đ)</th>
+                        </tr>
+                        </thead>
+                        <tbody id="period-rows">
+                        <tr th:each="row : ${report.rows}"
+                            th:data-label="${row.label}"
+                            th:data-count="${row.orderCount}">
+                            <td th:text="${row.label}">28/10/2026</td>
+                            <td class="num" th:text="${row.orderCount}">13</td>
+                            <td class="num"
+                                th:text="${#numbers.formatDecimal(row.totalWeight, 1, 'POINT', 1, 'COMMA')}">2.447,0</td>
+                            <td class="num"
+                                th:text="${#numbers.formatDecimal(row.totalVolume, 1, 'POINT', 3, 'COMMA')}">30,719</td>
+                            <td class="num"
+                                th:text="${#numbers.formatDecimal(row.totalAmount, 1, 'POINT', 0, 'COMMA')}">133.020.000</td>
+                        </tr>
+                        </tbody>
+                        <tfoot>
+                        <tr>
+                            <td>Toàn kỳ</td>
+                            <td class="num" th:text="${#numbers.formatInteger(totals.orderCount, 1, 'POINT')}">114</td>
+                            <td class="num"
+                                th:text="${#numbers.formatDecimal(totals.totalWeight, 1, 'POINT', 1, 'COMMA')}">29.575,3</td>
+                            <td class="num"
+                                th:text="${#numbers.formatDecimal(totals.totalVolume, 1, 'POINT', 3, 'COMMA')}">289,497</td>
+                            <td class="num"
+                                th:text="${#numbers.formatDecimal(totals.totalAmount, 1, 'POINT', 0, 'COMMA')}">1.216.890.000</td>
+                        </tr>
+                        </tfoot>
+                    </table>
+                </section>
+
+                <!-- ============ So thung theo san pham ============ -->
+                <section class="report-card">
+                    <h2 class="report-card-head">Số thùng theo sản phẩm</h2>
+
+                    <div th:if="${report.products.isEmpty()}" class="report-card-body text-sub">
+                        Chưa có dòng hàng nào trong khoảng này.
+                    </div>
+
+                    <table class="table report-table align-middle" th:unless="${report.products.isEmpty()}">
+                        <thead>
+                        <tr>
+                            <th>Mã</th>
+                            <th>Sản phẩm</th>
+                            <th class="num">Số thùng</th>
+                            <th class="num">Khối lượng (kg)</th>
+                            <th class="num">Thể tích (m³)</th>
+                            <th class="num">Số đơn</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="product : ${report.products}">
+                            <td class="text-sub" th:text="${product.productCode}">SP004</td>
+                            <td th:text="${product.productName}">Nước lau sàn 2L</td>
+                            <td class="num"><strong
+                                    th:text="${#numbers.formatInteger(product.boxCount, 1, 'POINT')}">449</strong></td>
+                            <td class="num"
+                                th:text="${#numbers.formatDecimal(product.totalWeight, 1, 'POINT', 1, 'COMMA')}">11.135,2</td>
+                            <td class="num"
+                                th:text="${#numbers.formatDecimal(product.totalVolume, 1, 'POINT', 3, 'COMMA')}">13,919</td>
+                            <td class="num" th:text="${product.orderCount}">35</td>
+                        </tr>
+                        </tbody>
+                        <!-- Cot "So don" khong cong: mot don co nhieu mat hang thi bi dem o nhieu dong,
+                             tong lai se lon hon so don that -->
+                        <tfoot>
+                        <tr>
+                            <td></td>
+                            <td>Toàn kỳ</td>
+                            <td class="num" th:text="${#numbers.formatInteger(totals.boxCount, 1, 'POINT')}">2.453</td>
+                            <td class="num"
+                                th:text="${#numbers.formatDecimal(#aggregates.sum(report.products.![totalWeight ?: 0.0]), 1, 'POINT', 1, 'COMMA')}">29.575,3</td>
+                            <td class="num"
+                                th:text="${#numbers.formatDecimal(#aggregates.sum(report.products.![totalVolume ?: 0.0]), 1, 'POINT', 3, 'COMMA')}">289,497</td>
+                            <td></td>
+                        </tr>
+                        </tfoot>
+                    </table>
+                </section>
+            </div>
         </div>
     </div>
 
-    <div th:unless="${report.empty}">
-
-        <!-- ============ Tong ket ============ -->
-        <div class="panel panel-info mb-3" th:with="totals=${report.totals}">
-            <div class="metric-row five-up">
-                <div>
-                    <div class="metric-label">Số đơn</div>
-                    <div class="metric-value" th:text="${totals.orderCount}">139</div>
-                </div>
-                <div>
-                    <div class="metric-label">Số thùng</div>
-                    <div class="metric-value" th:text="${totals.boxCount}">2.480</div>
-                </div>
-                <div>
-                    <div class="metric-label">Tổng khối lượng</div>
-                    <div class="metric-value"
-                         th:text="${#numbers.formatDecimal(totals.totalWeight, 1, 'POINT', 0, 'COMMA')} + ' kg'">27.400 kg</div>
-                </div>
-                <div>
-                    <div class="metric-label">Tổng thể tích</div>
-                    <div class="metric-value"
-                         th:text="${#numbers.formatDecimal(totals.totalVolume, 1, 'POINT', 1, 'COMMA')} + ' m³'">186,4 m³</div>
-                </div>
-                <div>
-                    <div class="metric-label">Tổng giá trị</div>
-                    <div class="metric-value metric-value-sm"
-                         th:text="${#numbers.formatDecimal(totals.totalAmount, 1, 'POINT', 0, 'COMMA')} + ' đ'">1.284.000.000 đ</div>
-                </div>
-            </div>
-        </div>
-
-        <!-- ============ Bieu do cot ============ -->
-        <div class="panel mb-3" th:with="chart=${report.chart}">
-            <div class="panel-title mb-1">
-                Số đơn <span th:text="${#strings.toLowerCase(report.grouping.displayName)}">theo ngày</span>
-            </div>
-
-            <svg class="bar-chart" viewBox="0 0 960 220" preserveAspectRatio="xMidYMid meet"
-                 role="img" aria-label="Biểu đồ cột số đơn theo kỳ">
-
-                <g th:each="line : ${chart.gridLines}">
-                    <line class="grid" x1="54" x2="944"
-                          th:attr="y1=${line.y},y2=${line.y}"></line>
-                    <text class="axis-label" x="46" text-anchor="end"
-                          th:attr="y=${line.y} + 4" th:text="${line.label}">15</text>
-                </g>
-
-                <g th:each="bar : ${chart.bars}">
-                    <rect class="bar"
-                          th:attr="x=${bar.x},y=${bar.y},width=${bar.width},height=${bar.height}"></rect>
-                    <text class="bar-value" text-anchor="middle"
-                          th:attr="x=${bar.x} + ${bar.width} / 2,y=${bar.y} - 5"
-                          th:text="${bar.value}">13</text>
-                    <text class="axis-label" y="206" text-anchor="middle"
-                          th:attr="x=${bar.x} + ${bar.width} / 2" th:text="${bar.label}">13/08/2026</text>
-                </g>
-            </svg>
-        </div>
-
-        <!-- ============ Bang theo ky ============ -->
-        <div class="section-label" th:text="'Đơn hàng ' + ${#strings.toLowerCase(report.grouping.displayName)}">Đơn hàng theo ngày</div>
-
-        <table class="table table-striped align-middle mb-4">
-            <thead>
-            <tr>
-                <th style="width: 160px;">Kỳ</th>
-                <th class="num" style="width: 110px;">Số đơn</th>
-                <th class="num">Khối lượng (kg)</th>
-                <th class="num">Thể tích (m³)</th>
-                <th class="num">Giá trị (đ)</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="row : ${report.rows}">
-                <td th:text="${row.label}">13/08/2026</td>
-                <td class="num" th:text="${row.orderCount}">13</td>
-                <td class="num"
-                    th:text="${#numbers.formatDecimal(row.totalWeight, 1, 'POINT', 1, 'COMMA')}">2.470,0</td>
-                <td class="num"
-                    th:text="${#numbers.formatDecimal(row.totalVolume, 1, 'POINT', 3, 'COMMA')}">16,840</td>
-                <td class="num"
-                    th:text="${#numbers.formatDecimal(row.totalAmount, 1, 'POINT', 0, 'COMMA')}">118.400.000</td>
-            </tr>
-            </tbody>
-            <tfoot th:with="totals=${report.totals}">
-            <tr class="total-row">
-                <td><strong>Toàn kỳ</strong></td>
-                <td class="num"><strong th:text="${totals.orderCount}">139</strong></td>
-                <td class="num"
-                    th:text="${#numbers.formatDecimal(totals.totalWeight, 1, 'POINT', 1, 'COMMA')}">27.400,0</td>
-                <td class="num"
-                    th:text="${#numbers.formatDecimal(totals.totalVolume, 1, 'POINT', 3, 'COMMA')}">186,400</td>
-                <td class="num"
-                    th:text="${#numbers.formatDecimal(totals.totalAmount, 1, 'POINT', 0, 'COMMA')}">1.284.000.000</td>
-            </tr>
-            </tfoot>
-        </table>
-
-        <!-- ============ So thung theo san pham ============ -->
-        <div class="section-label">Số thùng theo sản phẩm</div>
-
-        <div th:if="${report.products.isEmpty()}" class="text-sub small">
-            Chưa có dòng hàng nào trong khoảng này.
-        </div>
-
-        <table class="table table-striped align-middle" th:unless="${report.products.isEmpty()}">
-            <thead>
-            <tr>
-                <th style="width: 100px;">Mã</th>
-                <th>Sản phẩm</th>
-                <th class="num" style="width: 110px;">Số thùng</th>
-                <th class="num" style="width: 130px;">Khối lượng (kg)</th>
-                <th class="num" style="width: 130px;">Thể tích (m³)</th>
-                <th class="num" style="width: 110px;">Số đơn có mặt</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="product : ${report.products}">
-                <td th:text="${product.productCode}">SP001</td>
-                <td th:text="${product.productName}">Bông tẩy trang</td>
-                <td class="num"><strong th:text="${product.boxCount}">640</strong></td>
-                <td class="num"
-                    th:text="${#numbers.formatDecimal(product.totalWeight, 1, 'POINT', 1, 'COMMA')}">3.840,0</td>
-                <td class="num"
-                    th:text="${#numbers.formatDecimal(product.totalVolume, 1, 'POINT', 3, 'COMMA')}">54,400</td>
-                <td class="num" th:text="${product.orderCount}">71</td>
-            </tr>
-            </tbody>
-        </table>
-    </div>
-
+    <script th:src="@{/js/order-report-chart.js}"></script>
 </div>
 </body>
 </html>

@@ -1657,9 +1657,11 @@ input.driver-input-minutes { width: 88px; height: 44px; text-align: center; font
 
 /* ============ Reports: tab bar across the three reports ============ */
 
+/* Tab kieu gach chan: khong ve nen rieng cho tab dang mo, nen dat tren nen trang (RPT-02,
+   RPT-03) hay nen xam (RPT-01) deu dung duoc */
 .report-tabs {
   display: flex;
-  gap: 2px;
+  gap: 4px;
   list-style: none;
   margin: 0 0 14px;
   padding: 0;
@@ -1667,33 +1669,203 @@ input.driver-input-minutes { width: 88px; height: 44px; text-align: center; font
 }
 .report-tabs a {
   display: block;
-  padding: 8px 15px;
+  padding: 8px 14px;
   font-size: var(--fs-base);
   color: var(--text-secondary);
   text-decoration: none;
-  border: 1px solid transparent;
-  border-bottom: none;
-  border-radius: 5px 5px 0 0;
+  border-bottom: 2px solid transparent;
+  /* Gach chan de len duong ke chung cua ca thanh tab */
+  margin-bottom: -1px;
 }
-.report-tabs a:hover { background: var(--surface-stripe); color: var(--text-primary); }
-
-/* The active tab sits on top of the border line so it reads as the open folder */
+.report-tabs a:hover { color: var(--text-primary); }
 .report-tabs a.is-active {
-  background: #FFFFFF;
   color: var(--blue-700);
   font-weight: 600;
-  border-color: var(--border);
-  margin-bottom: -1px;
-  padding-bottom: 9px;
+  border-bottom-color: var(--blue-500);
 }
 
-/* ============ Reports: RPT-01 bar chart ============ */
+/* ============ Reports: RPT-01 thong ke don hang ============ */
 
-.bar-chart { width: 100%; height: auto; display: block; }
-.bar-chart .grid { stroke: var(--border); stroke-width: 1; }
-.bar-chart .axis-label { fill: var(--text-muted); font-size: 11px; }
+/* Nen xam keo tran ra hai mep va xuong chan vung noi dung, cac khoi la the trang noi len tren.
+   Le am bu dung phan dem cua <main class="container-fluid py-3"> va le duoi 14px cua
+   .breadcrumb-trail, nen nen xam bat dau ngay sat duoi dai duong dan */
+.report-canvas {
+  margin: -14px calc(var(--bs-gutter-x) * -.5) -1rem;
+  padding: 10px calc(var(--bs-gutter-x) * .5) 28px;
+  background: var(--surface-header);
+}
+
+.report-filter {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.report-filter-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.report-filter .form-label {
+  font-size: var(--fs-label);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.report-filter-date { width: 230px; }
+.report-filter-grouping { width: 190px; }
+.report-filter-submit { padding-inline: 24px; }
+/* Nut phu nen trang tren nen xam: vien nhat, chu dam, bieu tuong tai xuong dung truoc chu */
+.btn-export {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+}
+.btn-export:hover,
+.btn-export:focus-visible {
+  background: var(--surface-stripe);
+  border-color: var(--text-muted);
+  color: var(--text-primary);
+}
+
+.report-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.report-card-body { padding: 13px 16px; }
+.report-card-title {
+  font-size: var(--fs-base);
+  font-weight: 600;
+  margin: 0;
+}
+.report-card-meta {
+  font-size: var(--fs-meta);
+  font-weight: 400;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+/* Dai tieu de xanh nhat cua the chua bang */
+.report-card-head {
+  margin: 0;
+  padding: 11px 16px;
+  background: var(--blue-100);
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+
+/* The Tong hop hep ben trai, bieu do chiem phan con lai. Hai the cao bang nhau (grid mac dinh
+   keo gian), bieu do lap day phan cao thua sau dong tieu de */
+.report-overview {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(0, 3fr);
+  gap: 14px;
+  margin-bottom: 14px;
+}
+/* Hai bang dat canh nhau nhung moi the cao theo noi dung cua no — the san pham ngan hon thi
+   khong bi keo dai ra mot khoang trang */
+.report-tables {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+@media (max-width: 1199px) {
+  .report-tables { grid-template-columns: 1fr; }
+}
+@media (max-width: 991px) {
+  .report-overview { grid-template-columns: 1fr; }
+}
+
+/* Danh sach nhan - so lieu cua the Tong hop: nhan xam ben trai, so dam ben phai */
+.summary-list {
+  margin: 0;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+.summary-list > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+}
+/* Dai tieu de xanh da ngan voi dong dau, chi ke giua cac dong voi nhau */
+.summary-list > div + div { border-top: 1px solid var(--surface-header); }
+.summary-list dt {
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+.summary-list dd {
+  margin: 0;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.summary-list .unit {
+  font-size: var(--fs-meta);
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+/* Khung bieu do lap day phan cao con lai cua the. SVG dat tuyet doi de kich thuoc cua no
+   khong day khung to ra — neu khong, moi lan ve lai khung lai cao them mot chut */
+.report-chart-card,
+.report-chart-card > .report-card-body {
+  display: flex;
+  flex-direction: column;
+}
+.report-chart-card > .report-card-body { flex: 1 1 auto; }
+.order-chart {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 180px;
+}
+.order-chart > svg {
+  position: absolute;
+  inset: 0;
+}
+
+/* Bang nam trong the: chi ke ngang, dong tieu de nen trang, dong Toan ky nen xanh nhat.
+   Ghi de vien bon phia cua .table dung chung o dau file */
+.report-table { margin-bottom: 0; }
+.report-table > :not(caption) > * > * {
+  border-width: 0 0 1px;
+  border-color: var(--surface-header);
+  padding: 9px 12px;
+}
+/* Cot dau va cot cuoi thang le voi chu tieu de the (16px), cac cot giua sat hon de bang san
+   pham sau cot vua mot nua man ma ten hang khong phai xuong dong */
+.report-table > :not(caption) > * > *:first-child { padding-left: 16px; }
+.report-table > :not(caption) > * > *:last-child { padding-right: 16px; }
+.report-table > thead > tr > th {
+  background-color: #FFFFFF;
+  color: var(--text-secondary);
+  border-bottom-color: var(--border);
+}
+.report-table > tfoot > tr > * {
+  background-color: color-mix(in srgb, var(--blue-100) 70%, #FFFFFF);
+  font-weight: 600;
+  border-bottom-width: 0;
+}
+
+/* ============ Reports: RPT-01 bar chart (ve boi js/order-report-chart.js) ============ */
+
+/* Chu trong SVG dat co px co dinh: SVG ve dung kich thuoc khung, khong co gian theo viewBox */
+.bar-chart { display: block; }
+.bar-chart .grid { stroke: var(--surface-header); stroke-width: 1; }
+.bar-chart .baseline { stroke: var(--border); stroke-width: 1; }
+.bar-chart .axis-label { fill: var(--text-muted); font-size: 12px; }
 .bar-chart .bar { fill: var(--blue-500); }
-.bar-chart .bar-value { fill: var(--text-secondary); font-size: 11px; }
+.bar-chart .bar:hover { fill: var(--blue-700); }
+.bar-chart .bar-value { fill: var(--text-secondary); font-size: 12px; font-weight: 600; }
+.bar-chart .group-tick { stroke: var(--text-muted); stroke-width: 1; }
+.bar-chart .group-label { fill: var(--text-primary); font-size: 12px; font-weight: 600; }
 
 /* ============ Reports: RPT-02 donut chart ============ */
 
