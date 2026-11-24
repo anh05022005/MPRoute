@@ -1903,7 +1903,8 @@ input.driver-input-minutes { width: 88px; height: 44px; text-align: center; font
 .slice-delivered { stroke: var(--success); }
 .slice-failed { stroke: var(--danger); }
 .slice-postponed { stroke: var(--warning); }
-.slice-in-progress { stroke: var(--blue-500); }
+/* Chua co ket qua: mau xam xanh nhat de ba mau ket qua (xanh, do, cam) noi len truoc */
+.slice-in-progress { stroke: #A9B9CC; }
 
 .donut-legend { list-style: none; margin: 0; padding: 0; font-size: var(--fs-label); }
 .donut-legend li { padding: 3px 0; }
@@ -1922,7 +1923,7 @@ input.driver-input-minutes { width: 88px; height: 44px; text-align: center; font
 .donut-legend i.slice-delivered, .legend-dot.slice-delivered { color: var(--success); }
 .donut-legend i.slice-failed, .legend-dot.slice-failed { color: var(--danger); }
 .donut-legend i.slice-postponed, .legend-dot.slice-postponed { color: var(--warning); }
-.donut-legend i.slice-in-progress, .legend-dot.slice-in-progress { color: var(--blue-500); }
+.donut-legend i.slice-in-progress, .legend-dot.slice-in-progress { color: #A9B9CC; }
 
 /* ============ Reports: RPT-02 / RPT-06 the bieu do tron + bang ty le ============ */
 

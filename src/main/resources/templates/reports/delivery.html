@@ -12,176 +12,159 @@
              sectionPath  = '/reports',
              current      = 'Tỷ lệ giao thành công')}"></nav>
 
-    <div th:replace="~{fragments/report-tabs :: tabs(
-             active   = 'delivery',
-             fromDate = ${fromDate},
-             toDate   = ${toDate})}"></div>
+    <!-- Nen xam, cac khoi la the trang noi len tren — cung khung voi RPT-01 -->
+    <div class="report-canvas">
 
-    <div class="toolbar">
-        <form th:action="@{/reports/delivery}" method="get" class="d-flex align-items-end gap-2">
-            <div>
-                <label for="fromDate" class="form-label mb-1 small">Từ ngày</label>
-                <input type="date" id="fromDate" name="fromDate"
-                       class="form-control form-control-sm" style="width: 170px;"
-                       th:value="${fromDate}">
-            </div>
-            <div>
-                <label for="toDate" class="form-label mb-1 small">Đến ngày</label>
-                <input type="date" id="toDate" name="toDate"
-                       class="form-control form-control-sm" style="width: 170px;"
-                       th:value="${toDate}">
-            </div>
-            <button type="submit" class="btn btn-sm btn-primary">Xem báo cáo</button>
-        </form>
+        <div th:replace="~{fragments/report-tabs :: tabs(
+                 active   = 'delivery',
+                 fromDate = ${fromDate},
+                 toDate   = ${toDate})}"></div>
 
-        <!-- CN-08-05: tai dung khoang ngay dang xem -->
-        <a class="btn btn-sm btn-outline-secondary push-right"
-           th:href="@{/reports/delivery/excel(fromDate=${fromDate}, toDate=${toDate})}">
-            Xuất Excel
-        </a>
-    </div>
-
-    <div th:if="${report.empty}" class="panel">
-        <div class="text-sub small">
-            Chưa có đơn nào được phân tuyến trong khoảng
-            <strong th:text="${#temporals.format(fromDate, 'dd/MM/yyyy')}">01/08/2026</strong> –
-            <strong th:text="${#temporals.format(toDate, 'dd/MM/yyyy')}">27/08/2026</strong>.
-        </div>
-    </div>
-
-    <div th:unless="${report.empty}">
-
-        <div class="panel panel-info mb-3">
-            <div class="metric-row">
+        <div class="report-filter">
+            <form th:action="@{/reports/delivery}" method="get" class="report-filter-form">
                 <div>
-                    <div class="metric-label">Tỷ lệ giao thành công</div>
-                    <div class="metric-value"
-                         th:text="${#numbers.formatDecimal(report.successPercent, 1, 'POINT', 1, 'COMMA')} + '%'">96,4%</div>
+                    <label for="fromDate" class="form-label">Từ ngày</label>
+                    <input type="date" id="fromDate" name="fromDate"
+                           class="form-control report-filter-date"
+                           th:value="${fromDate}">
                 </div>
                 <div>
-                    <div class="metric-label">Đơn đã phân tuyến</div>
-                    <div class="metric-value" th:text="${report.routedOrderCount}">139</div>
+                    <label for="toDate" class="form-label">Đến ngày</label>
+                    <input type="date" id="toDate" name="toDate"
+                           class="form-control report-filter-date"
+                           th:value="${toDate}">
                 </div>
-                <div>
-                    <div class="metric-label">Giao thất bại</div>
-                    <div class="metric-value" th:text="${report.failedCount}">4</div>
-                </div>
-                <div>
-                    <div class="metric-label">Hoãn sang ngày khác</div>
-                    <div class="metric-value" th:text="${report.postponedCount}">1</div>
-                </div>
-            </div>
+                <button type="submit" class="btn btn-primary report-filter-submit">Xem báo cáo</button>
+            </form>
 
+            <!-- CN-08-05: tai dung khoang ngay dang xem -->
+            <a class="btn btn-export push-right"
+               th:href="@{/reports/delivery/excel(fromDate=${fromDate}, toDate=${toDate})}">
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M8 2v8m0 0L4.5 6.5M8 10l3.5-3.5M2.5 13.5h11" fill="none"
+                          stroke="currentColor" stroke-width="1.6"
+                          stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Xuất Excel
+            </a>
         </div>
 
-        <div class="row g-3 mb-4">
-
-            <!-- ============ Bieu do tron ============ -->
-            <div class="col-lg-5">
-                <div class="panel h-100">
-                    <div class="panel-title mb-2">Kết quả giao hàng</div>
-
-                    <div class="d-flex align-items-center gap-3 flex-wrap">
-                        <!--
-                            Ve bang stroke-dasharray tren cac vong tron chong len nhau — do dai
-                            va do lech cua tung mieng do ReportService tinh san. Xem giai thich
-                            cach ve o DeliveryReport.DonutChart.
-                        -->
-                        <svg class="donut-chart" viewBox="0 0 240 240"
-                             role="img" aria-label="Biểu đồ tròn kết quả giao hàng">
-                            <circle class="donut-track" cx="120" cy="120" r="80"></circle>
-                            <circle th:each="slice : ${report.chart.slices}"
-                                    th:classappend="${slice.styleClass}"
-                                    class="donut-slice" cx="120" cy="120" r="80"
-                                    th:attr="stroke-dasharray=${slice.dashLength} + ' ' + ${slice.dashGap},
-                                             stroke-dashoffset=${slice.dashOffset}"></circle>
-                            <text class="donut-centre-value" x="120" y="118" text-anchor="middle"
-                                  th:text="${#numbers.formatDecimal(report.successPercent, 1, 'POINT', 1, 'COMMA')} + '%'">96,4%</text>
-                            <text class="donut-centre-label" x="120" y="140" text-anchor="middle">giao thành công</text>
-                        </svg>
-
-                        <ul class="donut-legend">
-                            <li th:each="row : ${report.statusRows}" th:if="${row.orderCount > 0}">
-                                <i th:classappend="${row.styleClass}"></i>
-                                <span th:text="${row.status.displayName}">Đã giao</span>
-                                <strong th:text="${row.orderCount}">134</strong>
-                                <span class="text-sub"
-                                      th:text="'(' + ${#numbers.formatDecimal(row.share, 1, 'POINT', 1, 'COMMA')} + '%)'">(96,4%)</span>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
+        <div th:if="${report.empty}" class="report-card report-card-body">
+            <div class="text-sub">
+                Chưa có đơn nào được phân tuyến trong khoảng
+                <strong th:text="${#temporals.format(fromDate, 'dd/MM/yyyy')}">01/08/2026</strong> –
+                <strong th:text="${#temporals.format(toDate, 'dd/MM/yyyy')}">27/08/2026</strong>.
             </div>
+        </div>
 
-            <!-- ============ Bang trang thai ============ -->
-            <div class="col-lg-7">
-                <div class="panel h-100">
-                    <div class="panel-title mb-2">Chi tiết theo trạng thái</div>
-                    <table class="table align-middle mb-0">
+        <!-- Hai the canh nhau, moi the cao theo noi dung: the ly do thuong ngan hon -->
+        <div th:unless="${report.empty}" class="report-tables">
+
+            <!-- ============ Ket qua giao hang: bieu do tron + bang trang thai ============ -->
+            <section class="report-card">
+                <h2 class="report-card-head">Kết quả giao hàng</h2>
+                <div class="report-donut-body">
+                    <!--
+                        Ve bang stroke-dasharray tren cac vong tron chong len nhau — do dai va
+                        do lech cua tung mieng do ReportService tinh san (xem dto/DonutChart).
+                        Moi mieng bot 2 don vi o cuoi de lo mot khe trang giua hai mieng ke nhau;
+                        chi bot khi co tu hai mieng tro len, mot mieng thi la ca vong tron.
+                    -->
+                    <svg class="donut-chart report-donut" viewBox="0 0 240 240"
+                         role="img" aria-label="Biểu đồ tròn kết quả giao hàng"
+                         th:with="gap=${report.chart.slices.size() > 1 ? 2.0 : 0.0}">
+                        <circle class="donut-track" cx="120" cy="120" r="80"></circle>
+                        <circle th:each="slice : ${report.chart.slices}"
+                                th:classappend="${slice.styleClass}"
+                                class="donut-slice" cx="120" cy="120" r="80"
+                                th:attr="stroke-dasharray=${slice.dashLength > gap * 2 ? slice.dashLength - gap : slice.dashLength}
+                                                          + ' ' + ${slice.dashLength > gap * 2 ? slice.dashGap + gap : slice.dashGap},
+                                         stroke-dashoffset=${slice.dashOffset}"></circle>
+                        <text class="donut-centre-value" x="120" y="122" text-anchor="middle"
+                              th:text="${#numbers.formatDecimal(report.successPercent, 1, 'POINT', 1, 'COMMA')} + '%'">12,3%</text>
+                        <text class="donut-centre-label" x="120" y="146" text-anchor="middle">giao thành công</text>
+                    </svg>
+
+                    <table class="share-table">
                         <thead>
                         <tr>
                             <th>Trạng thái</th>
-                            <th class="num" style="width: 110px;">Số đơn</th>
-                            <th class="num" style="width: 110px;">Tỷ lệ</th>
+                            <th class="num">Số đơn</th>
+                            <th class="num">Tỷ lệ</th>
                         </tr>
                         </thead>
                         <tbody>
                         <tr th:each="row : ${report.statusRows}">
-                            <td>
+                            <!-- Hai trang thai dat lai ten cho ro: ROUTED gom ca don dang giao,
+                                 con "Hoan" dung mot minh doc khong biet hoan toi bao gio -->
+                            <td th:with="statusName=${row.status.name()}">
                                 <i class="legend-dot" th:classappend="${row.styleClass}"></i>
-                                <span th:text="${row.status == T(com.minhphu.mproute.entity.enums.OrderStatus).ROUTED
-                                                 ? 'Đang giao / chờ giao' : row.status.displayName}">Đã giao</span>
+                                <span th:text="${statusName == 'ROUTED' ? 'Đang giao / chờ giao'
+                                                 : (statusName == 'POSTPONED' ? 'Hoãn sang ngày khác' : row.status.displayName)}">Đã giao</span>
                             </td>
-                            <td class="num" th:text="${row.orderCount}">134</td>
+                            <td class="num" th:text="${row.orderCount}">13</td>
                             <td class="num"
-                                th:text="${#numbers.formatDecimal(row.share, 1, 'POINT', 1, 'COMMA')} + '%'">96,4%</td>
+                                th:text="${#numbers.formatDecimal(row.share, 1, 'POINT', 1, 'COMMA')} + '%'">12,3%</td>
                         </tr>
                         </tbody>
                         <tfoot>
-                        <tr class="total-row">
-                            <td><strong>Tổng đơn đã phân tuyến</strong></td>
-                            <td class="num"><strong th:text="${report.routedOrderCount}">139</strong></td>
+                        <tr>
+                            <td>Tổng đơn đã phân tuyến</td>
+                            <td class="num" th:text="${report.routedOrderCount}">106</td>
                             <td class="num">100,0%</td>
                         </tr>
                         </tfoot>
                     </table>
                 </div>
-            </div>
+            </section>
+
+            <!-- ============ Ly do giao that bai ============ -->
+            <section class="report-card">
+                <h2 class="report-card-head">Lý do giao thất bại</h2>
+
+                <div th:if="${report.failureRows.isEmpty()}" class="report-card-body text-sub">
+                    Không có lần giao thất bại nào trong kỳ này.
+                </div>
+
+                <!--
+                    Dem theo LAN GIAO chu khong theo don (xem FailureReasonCount): mot don hoan
+                    roi giao lai van hong la hai lan. Nen dong tong cong tu chinh cac dong, khong
+                    lay so don "Giao that bai" o the ben trai.
+                -->
+                <table class="table report-table align-middle" th:unless="${report.failureRows.isEmpty()}">
+                    <thead>
+                    <tr>
+                        <th>Lý do</th>
+                        <th style="width: 34%;"></th>
+                        <th class="num" style="width: 90px;">Số lần</th>
+                        <th class="num" style="width: 90px;">Tỷ lệ</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="row : ${report.failureRows}">
+                        <td th:text="${row.reason.displayName}">Hàng hư hỏng</td>
+                        <td>
+                            <!-- Thanh ngang de so sanh bang mat, khong can them mot bieu do nua -->
+                            <div class="share-bar">
+                                <div class="share-bar-fill" th:style="'width:' + ${row.share} + '%'"></div>
+                            </div>
+                        </td>
+                        <td class="num" th:text="${row.stopCount}">5</td>
+                        <td class="num"
+                            th:text="${#numbers.formatDecimal(row.share, 1, 'POINT', 1, 'COMMA')} + '%'">55,6%</td>
+                    </tr>
+                    </tbody>
+                    <tfoot>
+                    <tr>
+                        <td>Tổng giao thất bại</td>
+                        <td></td>
+                        <td class="num" th:text="${#aggregates.sum(report.failureRows.![stopCount])}">9</td>
+                        <td class="num">100,0%</td>
+                    </tr>
+                    </tfoot>
+                </table>
+            </section>
         </div>
-
-        <!-- ============ Phan tich ly do that bai ============ -->
-        <div class="section-label">Phân tích lý do giao thất bại</div>
-
-        <div th:if="${report.failureRows.isEmpty()}" class="panel">
-            <div class="text-sub small">
-                Không có lần giao thất bại nào trong kỳ này.
-            </div>
-        </div>
-
-        <table class="table table-striped align-middle" th:unless="${report.failureRows.isEmpty()}">
-            <thead>
-            <tr>
-                <th>Lý do</th>
-                <th class="num" style="width: 130px;">Số lần</th>
-                <th class="num" style="width: 130px;">Tỷ lệ</th>
-                <th style="width: 280px;"></th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="row : ${report.failureRows}">
-                <td th:text="${row.reason.displayName}">Khách không có mặt</td>
-                <td class="num" th:text="${row.stopCount}">2</td>
-                <td class="num"
-                    th:text="${#numbers.formatDecimal(row.share, 1, 'POINT', 1, 'COMMA')} + '%'">50,0%</td>
-                <td>
-                    <!-- Thanh ngang cho de so sanh bang mat, khong can them mot bieu do nua -->
-                    <div class="share-bar">
-                        <div class="share-bar-fill" th:style="'width:' + ${row.share} + '%'"></div>
-                    </div>
-                </td>
-            </tr>
-            </tbody>
-        </table>
     </div>
 
 </div>
