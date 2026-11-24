@@ -1618,42 +1618,73 @@ input.driver-input-minutes { width: 88px; height: 44px; text-align: center; font
 .tracking-route-table > tbody > tr.is-selected > * { background-color: var(--blue-100); }
 .tracking-route-table > tfoot > tr > th { background-color: var(--surface-header); }
 
-/* ============ Reports: RPT-03 line chart ============ */
+/* ============ Reports: RPT-03 hieu qua toi uu ============ */
 
-/* Drawn as inline SVG with the coordinates worked out in ReportService, so the
-   report needs no charting library and still renders with the network down. */
-.line-chart {
-  width: 100%;
-  height: auto;
-  display: block;
+/* Bieu do cot doi ve boi js/optimization-report-chart.js. Moc A mau xanh chu dao vi la con so
+   chinh cua bao cao; moc B mau cam de hai cot dung canh nhau van tach bach. Viet ".bar.bar-a"
+   chu khong ".bar-a": luat ".bar-chart .bar" cua RPT-01 nam sau trong file se de mat mau */
+.bar-chart .bar.bar-a { fill: var(--blue-500); }
+.bar-chart .bar.bar-b { fill: #E0A030; }
+.bar-chart .bar.bar-a:hover { fill: var(--blue-700); }
+.bar-chart .bar.bar-b:hover { fill: #C0851A; }
+.bar-chart .bar-value.bar-value-small { font-size: 11px; font-weight: 500; }
+
+/* Chu thich o dai tieu de the: o vuong mau cung mau voi cot */
+.chart-legend {
+  display: flex;
+  gap: 18px;
+  font-size: var(--fs-meta);
+  font-weight: 400;
+  color: var(--text-secondary);
+  white-space: nowrap;
 }
-.line-chart .grid { stroke: var(--border); stroke-width: 1; }
-.line-chart .axis-label { fill: var(--text-muted); font-size: 11px; }
-
-/* Baseline A is the headline number, so it gets the solid primary line.
-   Baseline B is dashed as well as differently coloured - the two series stay
-   apart in a black-and-white printout of the report, and for a colour-blind
-   viewer. */
-.line-chart .series-a { fill: none; stroke: var(--blue-500); stroke-width: 2.5; }
-.line-chart .series-b {
-  fill: none;
-  stroke: var(--warning);
-  stroke-width: 2.5;
-  stroke-dasharray: 5 4;
-}
-.line-chart .dot-a { fill: var(--blue-500); }
-.line-chart .dot-b { fill: var(--warning); }
-
-.chart-legend { display: flex; gap: 16px; color: var(--text-secondary); }
-.chart-legend .legend-line {
+.chart-legend .legend-swatch {
   display: inline-block;
-  width: 18px;
-  height: 0;
-  vertical-align: middle;
-  margin-right: 5px;
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  margin-right: 6px;
+  vertical-align: -1px;
 }
-.chart-legend .legend-a { border-top: 2.5px solid var(--blue-500); }
-.chart-legend .legend-b { border-top: 2.5px dashed var(--warning); }
+.chart-legend .legend-a { background: var(--blue-500); }
+.chart-legend .legend-b { background: #E0A030; }
+
+/* Ghi chu nho duoi bieu do va duoi bang */
+.report-card-note {
+  font-size: var(--fs-meta);
+  color: var(--text-secondary);
+}
+.report-card-note strong { color: var(--text-primary); font-weight: 600; }
+.report-card-foot {
+  padding: 10px 16px;
+  border-top: 1px solid var(--border);
+}
+
+/* The Tong hop toan ky: hai nhom co dai nhan nho nen xam nhat o dau moi nhom */
+.summary-group {
+  margin: 0;
+  padding: 6px 16px;
+  background: var(--surface-header);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.summary-list.summary-list-tight > div { padding: 7px 0; }
+.summary-list .delta {
+  margin-left: 6px;
+  font-size: var(--fs-meta);
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+/* Muc giam: xanh khi co giam, xam khi bang 0, do khi sau toi uu con dai hon moc. Kem
+   .report-table de thang luat to mau chu o bang cua Bootstrap */
+.reduction-up,
+.report-table .reduction-up { color: var(--success); }
+.reduction-none,
+.report-table .reduction-none { color: var(--text-muted); }
+.reduction-down,
+.report-table .reduction-down { color: var(--danger); }
 
 /* ============ Reports: tab bar across the three reports ============ */
 
@@ -1821,12 +1852,14 @@ input.driver-input-minutes { width: 88px; height: 44px; text-align: center; font
   flex-direction: column;
 }
 .report-chart-card > .report-card-body { flex: 1 1 auto; }
-.order-chart {
+.order-chart,
+.optimization-chart {
   position: relative;
   flex: 1 1 auto;
   min-height: 180px;
 }
-.order-chart > svg {
+.order-chart > svg,
+.optimization-chart > svg {
   position: absolute;
   inset: 0;
 }

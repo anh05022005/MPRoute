@@ -2,9 +2,9 @@
 <!--
     SCR-14 — RPT-03 Bao cao hieu qua toi uu (CN-08-03).
 
-    Man hinh nay la cho hoi dong nhin thay ket qua cua ca do an bang so. Thu tu tren
-    duoi co chu dich: khoi chi so tong ket len dau (cau tra loi), roi bieu do (xu the),
-    roi bang chi tiet tung ngay (bang chung). Ai chi xem ba dong dau cung du hieu.
+    Man hinh nay la cho hoi dong nhin thay ket qua cua ca do an bang so. Thu tu co chu dich:
+    the Tong hop toan ky ben trai (cau tra loi), bieu do ben phai (xu the), roi bang chi tiet
+    tung ngay (bang chung). Ai chi xem hang the dau cung du hieu.
 -->
 <html lang="vi"
       xmlns:th="http://www.thymeleaf.org"
@@ -18,252 +18,303 @@
              sectionPath  = '/reports',
              current      = 'Hiệu quả tối ưu')}"></nav>
 
-    <div th:replace="~{fragments/report-tabs :: tabs(
-             active   = 'optimization',
-             fromDate = ${fromDate},
-             toDate   = ${toDate})}"></div>
+    <!-- Nen xam, cac khoi la the trang noi len tren — cung khung voi RPT-01 -->
+    <div class="report-canvas">
 
-    <div class="toolbar">
-        <form th:action="@{/reports/optimization}" method="get" class="d-flex align-items-end gap-2">
-            <div>
-                <label for="fromDate" class="form-label mb-1 small">Từ ngày</label>
-                <input type="date" id="fromDate" name="fromDate"
-                       class="form-control form-control-sm" style="width: 170px;"
-                       th:value="${fromDate}">
-            </div>
-            <div>
-                <label for="toDate" class="form-label mb-1 small">Đến ngày</label>
-                <input type="date" id="toDate" name="toDate"
-                       class="form-control form-control-sm" style="width: 170px;"
-                       th:value="${toDate}">
-            </div>
-            <button type="submit" class="btn btn-sm btn-primary">Xem báo cáo</button>
-        </form>
+        <div th:replace="~{fragments/report-tabs :: tabs(
+                 active   = 'optimization',
+                 fromDate = ${fromDate},
+                 toDate   = ${toDate})}"></div>
 
-        <!-- CN-08-05: tai dung khoang ngay dang xem -->
-        <a class="btn btn-sm btn-outline-secondary push-right"
-           th:href="@{/reports/optimization/excel(fromDate=${fromDate}, toDate=${toDate})}">
-            Xuất Excel
-        </a>
-    </div>
-
-    <div class="section-label">Hiệu quả tối ưu tuyến đường</div>
-
-    <!-- ============ Chua co du lieu ============ -->
-    <div th:if="${report.empty}" class="panel">
-        <div class="text-sub small">
-            Chưa có lần chạy phân tuyến nào trong khoảng
-            <strong th:text="${#temporals.format(fromDate, 'dd/MM/yyyy')}">01/08/2026</strong> –
-            <strong th:text="${#temporals.format(toDate, 'dd/MM/yyyy')}">27/08/2026</strong>.
-            Số liệu của báo cáo này được ghi lại mỗi lần chạy tối ưu ở màn hình
-            <a th:href="@{/routing}">Phân tuyến</a>, và không bao giờ được tính lại về sau.
-        </div>
-    </div>
-
-    <div th:unless="${report.empty}">
-
-        <!-- ============ Khoi tong ket toan ky ============ -->
-        <div class="panel panel-info mb-3" th:with="totals=${report.totals}">
-            <div class="metric-row five-up">
+        <div class="report-filter">
+            <form th:action="@{/reports/optimization}" method="get" class="report-filter-form">
                 <div>
-                    <div class="metric-label">Số ngày tính vào báo cáo</div>
-                    <div class="metric-value" th:text="${totals.dayCount}">10</div>
+                    <label for="fromDate" class="form-label">Từ ngày</label>
+                    <input type="date" id="fromDate" name="fromDate"
+                           class="form-control report-filter-date"
+                           th:value="${fromDate}">
                 </div>
                 <div>
-                    <div class="metric-label">Đơn đã phân tuyến</div>
-                    <div class="metric-value" th:text="${totals.orderCount}">128</div>
+                    <label for="toDate" class="form-label">Đến ngày</label>
+                    <input type="date" id="toDate" name="toDate"
+                           class="form-control report-filter-date"
+                           th:value="${toDate}">
                 </div>
-                <div>
-                    <div class="metric-label">Giảm so với mốc A</div>
-                    <div class="metric-value"
-                         th:text="${#numbers.formatDecimal(totals.reductionAPercent, 1, 'POINT', 1, 'COMMA')} + '%'">44,9%</div>
-                    <div class="small text-sub"
-                         th:text="'−' + ${#numbers.formatDecimal(totals.reductionAMeters / 1000, 1, 'POINT', 1, 'COMMA')} + ' km'">−485,0 km</div>
-                </div>
-                <div>
-                    <div class="metric-label">Giảm so với mốc B</div>
-                    <div class="metric-value"
-                         th:text="${#numbers.formatDecimal(totals.reductionBPercent, 1, 'POINT', 1, 'COMMA')} + '%'">12,9%</div>
-                    <div class="small text-sub"
-                         th:text="'−' + ${#numbers.formatDecimal(totals.reductionBMeters / 1000, 1, 'POINT', 1, 'COMMA')} + ' km'">−88,0 km</div>
-                </div>
-                <div>
-                    <div class="metric-label">Chuyến xe tiết kiệm</div>
-                    <div class="metric-value" th:text="${totals.tripsSaved}">98</div>
-                    <div class="small text-sub"
-                         th:text="${totals.orderCount} + ' chuyến còn ' + ${totals.routeCount}">128 chuyến còn 30</div>
-                </div>
-            </div>
+                <button type="submit" class="btn btn-primary report-filter-submit">Xem báo cáo</button>
+            </form>
 
+            <!-- CN-08-05: tai dung khoang ngay dang xem -->
+            <a class="btn btn-export push-right"
+               th:href="@{/reports/optimization/excel(fromDate=${fromDate}, toDate=${toDate})}">
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M8 2v8m0 0L4.5 6.5M8 10l3.5-3.5M2.5 13.5h11" fill="none"
+                          stroke="currentColor" stroke-width="1.6"
+                          stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Xuất Excel
+            </a>
         </div>
 
-        <!-- ============ Bieu do duong (CN-08-03) ============ -->
-        <div class="panel mb-3" th:with="chart=${report.chart}" th:unless="${report.rows.isEmpty()}">
-            <div class="d-flex justify-content-between align-items-start mb-1">
-                <div class="panel-title">Mức giảm quãng đường theo ngày</div>
-                <div class="chart-legend small">
-                    <span><i class="legend-line legend-a"></i> So với mốc A</span>
-                    <span><i class="legend-line legend-b"></i> So với mốc B</span>
-                </div>
+        <!-- ============ Chua co du lieu ============ -->
+        <div th:if="${report.empty}" class="report-card report-card-body">
+            <div class="text-sub">
+                Chưa có lần chạy phân tuyến nào trong khoảng
+                <strong th:text="${#temporals.format(fromDate, 'dd/MM/yyyy')}">01/08/2026</strong> –
+                <strong th:text="${#temporals.format(toDate, 'dd/MM/yyyy')}">27/08/2026</strong>.
+                Số liệu của báo cáo này được ghi lại mỗi lần chạy tối ưu ở màn hình
+                <a th:href="@{/routing}">Phân tuyến</a>, và không bao giờ được tính lại về sau.
             </div>
-
-            <!--
-                Bieu do ve thang bang SVG, toa do do ReportService tinh san. Khong nap thu vien
-                ve bieu do: hai duong va vai chuc diem thi khong dang doi lay 200 KB phai tai ve
-                va mot thu vien nua phai giai thich khi van dap. SVG thi khong can mang.
-            -->
-            <svg class="line-chart" viewBox="0 0 960 220" preserveAspectRatio="xMidYMid meet"
-                 role="img" aria-label="Biểu đồ mức giảm quãng đường theo ngày">
-
-                <g th:each="line : ${chart.gridLines}">
-                    <line class="grid" x1="54" x2="944"
-                          th:attr="y1=${line.y},y2=${line.y}"></line>
-                    <text class="axis-label" x="46" text-anchor="end"
-                          th:attr="y=${line.y} + 4" th:text="${line.label}">50%</text>
-                </g>
-
-                <polyline class="series-b" th:attr="points=${chart.pointsB}"></polyline>
-                <polyline class="series-a" th:attr="points=${chart.pointsA}"></polyline>
-
-                <g th:each="column : ${chart.columns}">
-                    <circle class="dot-b" r="3"
-                            th:attr="cx=${column.x},cy=${column.yB}"></circle>
-                    <circle class="dot-a" r="3.5"
-                            th:attr="cx=${column.x},cy=${column.yA}"></circle>
-                    <text class="axis-label" y="206" text-anchor="middle"
-                          th:attr="x=${column.x}" th:text="${column.label}">27/08</text>
-                </g>
-            </svg>
         </div>
 
-        <!-- ============ Bang chi tiet theo ngay ============ -->
-        <table class="table table-striped align-middle mb-4" th:unless="${report.rows.isEmpty()}">
-            <thead>
-            <tr>
-                <th style="width: 110px;">Ngày giao</th>
-                <th class="num" style="width: 70px;">Đơn</th>
-                <th class="num" style="width: 75px;">Tuyến</th>
-                <th class="num">Mốc A</th>
-                <th class="num">Mốc B</th>
-                <th class="num">Sau tối ưu</th>
-                <th class="num">Giảm so A</th>
-                <th class="num">Giảm so B</th>
-                <th class="num" style="width: 105px;">Chuyến tiết kiệm</th>
-                <th style="width: 190px;">Thuật toán</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="row : ${report.rows}">
-                <td th:text="${#temporals.format(row.deliveryDate, 'dd/MM/yyyy')}">27/08/2026</td>
-                <td class="num" th:text="${row.orderCount}">12</td>
-                <td class="num" th:text="${row.routeCount}">3</td>
-                <td class="num"
-                    th:text="${#numbers.formatDecimal(row.baselineADistance / 1000, 1, 'POINT', 1, 'COMMA')}">108,0</td>
-                <td class="num"
-                    th:text="${#numbers.formatDecimal(row.baselineBDistance / 1000, 1, 'POINT', 1, 'COMMA')}">68,3</td>
-                <td class="num">
-                    <strong th:text="${#numbers.formatDecimal(row.optimizedDistance / 1000, 1, 'POINT', 1, 'COMMA')}">59,5</strong>
-                </td>
-                <td class="num"
-                    th:text="${#numbers.formatDecimal(row.reductionAPercent, 1, 'POINT', 1, 'COMMA')} + '%'">44,9%</td>
-                <td class="num"
-                    th:text="${#numbers.formatDecimal(row.reductionBPercent, 1, 'POINT', 1, 'COMMA')} + '%'">12,9%</td>
-                <td class="num" th:text="${row.tripsSaved}">9</td>
-                <td>
-                    <span th:text="${row.algorithm.displayName}">OR-Tools</span>
-                    <span class="text-sub small" th:if="${row.executionTimeMs != null}"
-                          th:text="'· ' + ${row.executionTimeMs} + ' ms'">· 412 ms</span>
-                </td>
-            </tr>
-            </tbody>
-            <tfoot th:with="totals=${report.totals}">
-            <tr class="total-row">
-                <td><strong>Toàn kỳ</strong></td>
-                <td class="num" th:text="${totals.orderCount}">128</td>
-                <td class="num" th:text="${totals.routeCount}">30</td>
-                <td class="num"
-                    th:text="${#numbers.formatDecimal(totals.baselineADistance / 1000, 1, 'POINT', 1, 'COMMA')}">1.080,0</td>
-                <td class="num"
-                    th:text="${#numbers.formatDecimal(totals.baselineBDistance / 1000, 1, 'POINT', 1, 'COMMA')}">683,0</td>
-                <td class="num">
-                    <strong th:text="${#numbers.formatDecimal(totals.optimizedDistance / 1000, 1, 'POINT', 1, 'COMMA')}">595,0</strong>
-                </td>
-                <td class="num">
-                    <strong th:text="${#numbers.formatDecimal(totals.reductionAPercent, 1, 'POINT', 1, 'COMMA')} + '%'">44,9%</strong>
-                </td>
-                <td class="num">
-                    <strong th:text="${#numbers.formatDecimal(totals.reductionBPercent, 1, 'POINT', 1, 'COMMA')} + '%'">12,9%</strong>
-                </td>
-                <td class="num" th:text="${totals.tripsSaved}">98</td>
-                <td class="text-sub"
-                    th:text="'Lấp đầy TB ' + ${#numbers.formatDecimal(totals.weightUtilization * 100, 1, 'POINT', 1, 'COMMA')} + '% kg · '
-                             + ${#numbers.formatDecimal(totals.volumeUtilization * 100, 1, 'POINT', 1, 'COMMA')} + '% m³'">
-                    Lấp đầy TB 93,3% kg · 55,0% m³
-                </td>
-            </tr>
-            </tfoot>
-        </table>
+        <div th:unless="${report.empty}" th:with="totals=${report.totals}">
 
-        <!-- ============ CN-08-04 / BR08-03 — tuyen xap xi hien rieng ============ -->
-        <div th:unless="${report.approximateRows.isEmpty()}">
-            <div class="section-label">Ngày dùng khoảng cách xấp xỉ — không tính vào trung bình</div>
+            <!-- Chi co ngay dung khoang cach xap xi thi khong co gi de cong toan ky, bo hang the nay -->
+            <div class="report-overview" th:unless="${report.rows.isEmpty()}">
 
-            <div class="panel panel-warning mb-2">
-                <div class="small">
-                    Những ngày dưới đây chạy khi <strong>không kết nối được OSRM</strong>, quãng
-                    đường là ước lượng Haversine nhân hệ số. Sai số của cách ước
-                    lượng này tới hàng chục phần trăm, nên các dòng này
-                    <strong>không được cộng vào số liệu toàn kỳ ở trên</strong>.
+                <!-- ============ Tong hop toan ky ============ -->
+                <section class="report-card">
+                    <h2 class="report-card-head">Tổng hợp toàn kỳ</h2>
+
+                    <h3 class="summary-group">Khối lượng</h3>
+                    <dl class="summary-list summary-list-tight report-card-body py-1">
+                        <div>
+                            <dt>Số ngày có phân tuyến</dt>
+                            <dd><span th:text="${totals.dayCount}">14</span> <span class="unit">ngày</span></dd>
+                        </div>
+                        <div>
+                            <dt>Đơn đã phân tuyến</dt>
+                            <dd><span th:text="${totals.orderCount}">92</span> <span class="unit">đơn</span></dd>
+                        </div>
+                        <div>
+                            <dt>Tuyến sau tối ưu</dt>
+                            <dd><span th:text="${totals.routeCount}">37</span> <span class="unit">tuyến</span></dd>
+                        </div>
+                        <div>
+                            <dt>Chuyến tiết kiệm</dt>
+                            <dd><span th:text="${totals.tripsSaved}">55</span> <span class="unit">chuyến</span></dd>
+                        </div>
+                    </dl>
+
+                    <h3 class="summary-group">Quãng đường</h3>
+                    <dl class="summary-list summary-list-tight report-card-body py-1">
+                        <div>
+                            <dt>Mốc A</dt>
+                            <dd>
+                                <span th:text="${#numbers.formatDecimal(totals.baselineADistance / 1000, 1, 'POINT', 1, 'COMMA')}">2.755,2</span>
+                                <span class="unit">km</span>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Mốc B</dt>
+                            <dd>
+                                <span th:text="${#numbers.formatDecimal(totals.baselineBDistance / 1000, 1, 'POINT', 1, 'COMMA')}">2.007,1</span>
+                                <span class="unit">km</span>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Sau tối ưu</dt>
+                            <dd>
+                                <span th:text="${#numbers.formatDecimal(totals.optimizedDistance / 1000, 1, 'POINT', 1, 'COMMA')}">1.927,4</span>
+                                <span class="unit">km</span>
+                            </dd>
+                        </div>
+                        <!--
+                            Phan tram tinh tu TONG quang duong ca ky, khong phai trung binh cong
+                            phan tram tung ngay (xem OptimizationReport.PeriodTotals).
+                            So km giam co the am neu sau toi uu dai hon moc — ghi dau + va to do.
+                        -->
+                        <div th:replace="~{reports/optimization :: reduction-item(
+                                 label   = 'Giảm so với mốc A',
+                                 percent = ${totals.reductionAPercent},
+                                 meters  = ${totals.reductionAMeters})}"></div>
+                        <div th:replace="~{reports/optimization :: reduction-item(
+                                 label   = 'Giảm so với mốc B',
+                                 percent = ${totals.reductionBPercent},
+                                 meters  = ${totals.reductionBMeters})}"></div>
+                    </dl>
+                </section>
+
+                <!-- ============ Bieu do cot doi (CN-08-03) ============ -->
+                <section class="report-card report-chart-card">
+                    <div class="report-card-head d-flex align-items-baseline gap-3">
+                        <h2 class="report-card-title">Mức giảm quãng đường theo ngày</h2>
+                        <div class="chart-legend push-right">
+                            <span><i class="legend-swatch legend-a"></i>So với mốc A</span>
+                            <span><i class="legend-swatch legend-b"></i>So với mốc B</span>
+                        </div>
+                    </div>
+                    <div class="report-card-body">
+                        <!-- js/optimization-report-chart.js ve vao day, so lieu doc tu bang #day-rows ben duoi -->
+                        <div id="optimization-chart" class="optimization-chart" data-source="day-rows"></div>
+                        <div class="report-card-note mt-2">
+                            Số trên cột là % quãng đường giảm so với mốc. Chỉ hiển thị các ngày có phân tuyến.
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- ============ Bang chi tiet theo ngay ============ -->
+            <section class="report-card mb-3" th:unless="${report.rows.isEmpty()}">
+                <div class="report-card-head d-flex align-items-baseline gap-3">
+                    <h2 class="report-card-title">Chi tiết theo ngày giao</h2>
+                    <span class="report-card-meta push-right">Quãng đường tính bằng km</span>
+                </div>
+                <table class="table report-table align-middle">
+                    <thead>
+                    <tr>
+                        <th>Ngày giao</th>
+                        <th class="num">Đơn</th>
+                        <th class="num">Tuyến</th>
+                        <th class="num">Mốc A</th>
+                        <th class="num">Mốc B</th>
+                        <th class="num">Sau tối ưu</th>
+                        <th class="num">Giảm so A</th>
+                        <th class="num">Giảm so B</th>
+                        <th class="num">Chuyến tiết kiệm</th>
+                        <th>Thuật toán</th>
+                        <th class="num">Thời gian giải</th>
+                    </tr>
+                    </thead>
+                    <!-- data-* la nguon cua bieu do cot o tren: nhan dd/MM va hai phan tram dang so cham -->
+                    <tbody id="day-rows">
+                    <tr th:each="row : ${report.rows}"
+                        th:data-label="${#temporals.format(row.deliveryDate, 'dd/MM')}"
+                        th:data-date="${#temporals.format(row.deliveryDate, 'dd/MM/yyyy')}"
+                        th:data-a="${row.reductionAPercent}"
+                        th:data-b="${row.reductionBPercent}">
+                        <td th:text="${#temporals.format(row.deliveryDate, 'dd/MM/yyyy')}">28/10/2026</td>
+                        <td class="num" th:text="${row.orderCount}">5</td>
+                        <td class="num" th:text="${row.routeCount}">2</td>
+                        <td class="num"
+                            th:text="${#numbers.formatDecimal(row.baselineADistance / 1000, 1, 'POINT', 1, 'COMMA')}">100,3</td>
+                        <td class="num"
+                            th:text="${#numbers.formatDecimal(row.baselineBDistance / 1000, 1, 'POINT', 1, 'COMMA')}">40,4</td>
+                        <td class="num">
+                            <strong th:text="${#numbers.formatDecimal(row.optimizedDistance / 1000, 1, 'POINT', 1, 'COMMA')}">40,4</strong>
+                        </td>
+                        <td th:replace="~{reports/optimization :: reduction-cell(percent = ${row.reductionAPercent})}"></td>
+                        <td th:replace="~{reports/optimization :: reduction-cell(percent = ${row.reductionBPercent})}"></td>
+                        <td class="num" th:text="${row.tripsSaved}">3</td>
+                        <!-- Bo phan trong ngoac cua ten ("bo giai chinh", "da bo"): bang lich su chi can biet
+                             hom do chay thuat toan nao -->
+                        <td th:text="${#strings.contains(row.algorithm.displayName, ' (')}
+                                     ? ${#strings.substringBefore(row.algorithm.displayName, ' (')}
+                                     : ${row.algorithm.displayName}">OR-Tools</td>
+                        <td class="num"
+                            th:text="${row.executionTimeMs != null}
+                                     ? ${#numbers.formatInteger(row.executionTimeMs, 1, 'POINT')} + ' ms'
+                                     : '—'">5.003 ms</td>
+                    </tr>
+                    </tbody>
+                    <tfoot>
+                    <tr>
+                        <td>Toàn kỳ</td>
+                        <td class="num" th:text="${totals.orderCount}">92</td>
+                        <td class="num" th:text="${totals.routeCount}">37</td>
+                        <td class="num"
+                            th:text="${#numbers.formatDecimal(totals.baselineADistance / 1000, 1, 'POINT', 1, 'COMMA')}">2.755,2</td>
+                        <td class="num"
+                            th:text="${#numbers.formatDecimal(totals.baselineBDistance / 1000, 1, 'POINT', 1, 'COMMA')}">2.007,1</td>
+                        <td class="num"
+                            th:text="${#numbers.formatDecimal(totals.optimizedDistance / 1000, 1, 'POINT', 1, 'COMMA')}">1.927,4</td>
+                        <td th:replace="~{reports/optimization :: reduction-cell(percent = ${totals.reductionAPercent})}"></td>
+                        <td th:replace="~{reports/optimization :: reduction-cell(percent = ${totals.reductionBPercent})}"></td>
+                        <td class="num" th:text="${totals.tripsSaved}">55</td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                    </tfoot>
+                </table>
+                <div class="report-card-foot report-card-note">
+                    <strong>Mốc A:</strong> mỗi đơn đi một chuyến riêng từ kho.
+                    <strong class="ms-2">Mốc B:</strong> giữ cách chia xe, giao theo thứ tự nhập đơn.
+                    <strong class="ms-2">Giảm</strong> = (mốc − sau tối ưu) ÷ mốc.
+                    <strong class="ms-2">Chuyến tiết kiệm</strong> = số đơn − số tuyến.
+                </div>
+            </section>
+
+            <!-- ============ CN-08-04 / BR08-03 — ngay dung khoang cach xap xi, hien rieng ============ -->
+            <section class="report-card mb-3" th:unless="${report.approximateRows.isEmpty()}">
+                <h2 class="report-card-head">Ngày dùng khoảng cách xấp xỉ — không tính vào toàn kỳ</h2>
+                <div class="report-card-body report-card-note">
+                    Những ngày dưới đây chạy khi <strong>không kết nối được OSRM</strong>, quãng đường là
+                    ước lượng Haversine nhân hệ số. Sai số của cách ước lượng này tới hàng chục phần trăm,
+                    nên các dòng này <strong>không được cộng vào số liệu toàn kỳ ở trên</strong>.
                     Liệt kê ra đây để báo cáo không giấu dữ liệu.
                 </div>
+                <table class="table report-table align-middle">
+                    <thead>
+                    <tr>
+                        <th>Ngày giao</th>
+                        <th class="num">Đơn</th>
+                        <th class="num">Tuyến</th>
+                        <th class="num">Mốc A</th>
+                        <th class="num">Mốc B</th>
+                        <th class="num">Sau tối ưu</th>
+                        <th class="num">Giảm so A</th>
+                        <th class="num">Giảm so B</th>
+                        <th>Thuật toán</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="row : ${report.approximateRows}">
+                        <td th:text="${#temporals.format(row.deliveryDate, 'dd/MM/yyyy')}">20/08/2026</td>
+                        <td class="num" th:text="${row.orderCount}">8</td>
+                        <td class="num" th:text="${row.routeCount}">3</td>
+                        <td class="num"
+                            th:text="${#numbers.formatDecimal(row.baselineADistance / 1000, 1, 'POINT', 1, 'COMMA')}">96,4</td>
+                        <td class="num"
+                            th:text="${#numbers.formatDecimal(row.baselineBDistance / 1000, 1, 'POINT', 1, 'COMMA')}">60,1</td>
+                        <td class="num"
+                            th:text="${#numbers.formatDecimal(row.optimizedDistance / 1000, 1, 'POINT', 1, 'COMMA')}">52,7</td>
+                        <td th:replace="~{reports/optimization :: reduction-cell(percent = ${row.reductionAPercent})}"></td>
+                        <td th:replace="~{reports/optimization :: reduction-cell(percent = ${row.reductionBPercent})}"></td>
+                        <td th:text="${#strings.contains(row.algorithm.displayName, ' (')}
+                                     ? ${#strings.substringBefore(row.algorithm.displayName, ' (')}
+                                     : ${row.algorithm.displayName}">OR-Tools</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <!-- ============ CN-08-04 / BR08-04 — ngay bi loai vi tuyen da huy ============ -->
+            <div th:unless="${report.cancelledDates.isEmpty()}" class="report-card-note">
+                Đã loại khỏi báo cáo <strong th:text="${report.cancelledDates.size()}">1</strong> ngày
+                có chỉ số nhưng mọi tuyến đều đã hủy:
+                <span th:each="date, iteration : ${report.cancelledDates}">
+                    <span th:text="${#temporals.format(date, 'dd/MM/yyyy')}">18/08/2026</span><span
+                        th:if="${!iteration.last}">, </span>
+                </span>
             </div>
-
-            <table class="table table-striped align-middle mb-4">
-                <thead>
-                <tr>
-                    <th style="width: 110px;">Ngày giao</th>
-                    <th class="num" style="width: 70px;">Đơn</th>
-                    <th class="num" style="width: 75px;">Tuyến</th>
-                    <th class="num">Mốc A</th>
-                    <th class="num">Mốc B</th>
-                    <th class="num">Sau tối ưu</th>
-                    <th class="num">Giảm so A</th>
-                    <th class="num">Giảm so B</th>
-                    <th style="width: 190px;">Thuật toán</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="row : ${report.approximateRows}">
-                    <td th:text="${#temporals.format(row.deliveryDate, 'dd/MM/yyyy')}">20/08/2026</td>
-                    <td class="num" th:text="${row.orderCount}">8</td>
-                    <td class="num" th:text="${row.routeCount}">3</td>
-                    <td class="num"
-                        th:text="${#numbers.formatDecimal(row.baselineADistance / 1000, 1, 'POINT', 1, 'COMMA')}">96,4</td>
-                    <td class="num"
-                        th:text="${#numbers.formatDecimal(row.baselineBDistance / 1000, 1, 'POINT', 1, 'COMMA')}">60,1</td>
-                    <td class="num"
-                        th:text="${#numbers.formatDecimal(row.optimizedDistance / 1000, 1, 'POINT', 1, 'COMMA')}">52,7</td>
-                    <td class="num"
-                        th:text="${#numbers.formatDecimal(row.reductionAPercent, 1, 'POINT', 1, 'COMMA')} + '%'">45,3%</td>
-                    <td class="num"
-                        th:text="${#numbers.formatDecimal(row.reductionBPercent, 1, 'POINT', 1, 'COMMA')} + '%'">12,3%</td>
-                    <td th:text="${row.algorithm.displayName}">OR-Tools</td>
-                </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <!-- ============ CN-08-04 / BR08-04 — ngay bi loai vi tuyen da huy ============ -->
-        <div th:unless="${report.cancelledDates.isEmpty()}" class="text-sub small">
-            Đã loại khỏi báo cáo <strong th:text="${report.cancelledDates.size()}">1</strong> ngày
-            có chỉ số nhưng mọi tuyến đều đã hủy:
-            <span th:each="date, iteration : ${report.cancelledDates}">
-                <span th:text="${#temporals.format(date, 'dd/MM/yyyy')}">18/08/2026</span><span
-                    th:if="${!iteration.last}">, </span>
-            </span>
         </div>
     </div>
 
+    <script th:src="@{/js/optimization-report-chart.js}"></script>
 </div>
+
+<!--
+    Hai manh dung chung. Muc giam to mau theo dau: xanh khi co giam, xam khi bang 0, do khi
+    sau toi uu con dai hon moc. Nguong 0,05 chu khong phai 0: man hinh lam tron mot chu so,
+    0,04% hien la "0,0%" thi cung phai mau xam.
+-->
+<table hidden>
+    <tr>
+        <td th:fragment="reduction-cell(percent)" class="num"
+            th:classappend="${percent >= 0.05} ? 'reduction-up' : (${percent <= -0.05} ? 'reduction-down' : 'reduction-none')"
+            th:text="${#numbers.formatDecimal(percent, 1, 'POINT', 1, 'COMMA')} + '%'">59,7%</td>
+    </tr>
+</table>
+
+<dl hidden>
+    <div th:fragment="reduction-item(label, percent, meters)">
+        <dt th:text="${label}">Giảm so với mốc A</dt>
+        <dd th:classappend="${percent >= 0.05} ? 'reduction-up' : (${percent <= -0.05} ? 'reduction-down' : 'reduction-none')">
+            <span th:text="${#numbers.formatDecimal(percent, 1, 'POINT', 1, 'COMMA')} + '%'">30,0%</span>
+            <span class="delta"
+                  th:text="(${meters >= 0} ? '−' : '+') + ${#numbers.formatDecimal((meters >= 0 ? meters : -meters) / 1000, 1, 'POINT', 1, 'COMMA')} + ' km'">−827,8 km</span>
+        </dd>
+    </div>
+</dl>
+
 </body>
 </html>

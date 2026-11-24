@@ -355,7 +355,7 @@ Số đơn theo ngày/tuần/tháng, số thùng theo sản phẩm. Biểu đồ
 Thành công / thất bại / hoãn. Phân tích thất bại theo lý do. Biểu đồ tròn.
 
 ### ★ CN-08-03 RPT-03 Báo cáo hiệu quả tối ưu
-**Báo cáo quan trọng nhất.** Bảng theo ngày gồm: số đơn, số tuyến, mốc A, mốc B, sau tối ưu, mức giảm so với A, mức giảm so với B, số chuyến tiết kiệm. Dòng trung bình toàn kỳ. Biểu đồ đường.
+**Báo cáo quan trọng nhất.** Bảng theo ngày gồm: số đơn, số tuyến, mốc A, mốc B, sau tối ưu, mức giảm so với A, mức giảm so với B, số chuyến tiết kiệm. Dòng trung bình toàn kỳ. Biểu đồ cột đôi (mức giảm so với A và B theo ngày).
 
 ### ★ CN-08-04 Loại trừ dữ liệu không hợp lệ
 Tuyến `CANCELLED` và tuyến `approximate_distance = true` không tính vào trung bình. Tuyến xấp xỉ hiện riêng có ghi chú.
