@@ -13,8 +13,7 @@
              listPath     = '/admin/depot',
              isNew        = ${form.id == null},
              newTitle     = 'Thêm kho',
-             editTitle    = 'Sửa kho',
-             subtitle     = 'Vị trí kho chính là nơi mọi tuyến xuất phát và quay về')}"></div>
+             editTitle    = 'Sửa kho')}"></div>
 
     <!-- Bo cuc hai cot giong man khach hang: o nhap ben trai, ban do ben phai -->
     <form th:action="@{/admin/depot/save}" th:object="${form}" method="post" class="entry-form">

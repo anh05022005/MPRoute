@@ -7,15 +7,14 @@
 
 <div th:fragment="content">
 
-    <!-- Cung dau trang voi cac form danh muc: duong dan, tieu de, nut quay lai danh sach -->
+    <!-- Cung dau trang voi cac form danh muc: duong dan, nut quay lai danh sach ben phai -->
     <div th:replace="~{fragments/form-header :: form-header(
              rootLabel    = null,
              sectionLabel = 'Đơn hàng',
              listPath     = '/orders',
              isNew        = ${form.id == null},
              newTitle     = 'Tạo đơn hàng',
-             editTitle    = ${'Sửa đơn hàng ' + form.code},
-             subtitle     = 'Chọn khách hàng, ngày giao và sản phẩm — khối lượng, thể tích và tiền hàng tự cộng khi nhập')}"></div>
+             editTitle    = ${'Sửa đơn hàng ' + form.code})}"></div>
 
     <form th:action="@{/orders/save}" th:object="${form}" method="post" id="order-form" class="entry-form">
 

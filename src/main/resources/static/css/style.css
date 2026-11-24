@@ -297,25 +297,14 @@ textarea::placeholder,
   align-items: center;
   gap: 9px;
 }
-/* Dau trang cua moi man khong phai form (fragments/page-header.html). Ten man la <h1> de
-   trinh doc man hinh nhan ra dau trang, nen bo le mac dinh cua h1 */
-/* Duong ke duoi dong mo ta tach dau trang khoi noi dung, cung khoang cach voi .toolbar de man
-   co nut ben phai (Ton kho) va man khong co nut (Don hang) nhin nhu nhau */
+/* Loi chao o Trang chu — cac man khac khong co dong ten man, dai duong dan da noi dang o dau.
+   Duong ke duoi tach loi chao khoi noi dung, cung khoang cach voi .toolbar */
 .page-header {
   border-bottom: 1px solid var(--border);
   padding-bottom: 0.75rem;
   margin-bottom: 0.75rem;
 }
 .page-header .page-title { margin: 0; }
-/* Ten man nam chung hang voi nut ben phai (Kho, Ton kho, Xu ly su co, Chi tiet don) hoac trong
-   .form-header: khoi cha da co duong ke chay het chieu ngang, ke them o day thi chi dai bang
-   phan chu va thanh hai duong */
-.toolbar > .page-header,
-.form-header > .page-header {
-  border-bottom: 0;
-  padding-bottom: 0;
-  margin-bottom: 0;
-}
 .page-title .status-dot {             /* status dot next to the title */
   width: 9px;
   height: 9px;
@@ -409,18 +398,41 @@ textarea::placeholder,
   --bs-btn-active-border-color: var(--success);
 }
 
-/* ============ Form them / sua ============ */
-
-/* Dau trang form: duong dan, tieu de, nut quay lai danh sach o ben phai */
-.form-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 12px;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 12px;
-  margin-bottom: 18px;
+/* Ba nut tren moi dong man Ton kho, moi nut mot mau de nhin la phan biet: xanh la nhap hang
+   vao, cam la kiem ke sua so ton, xanh duong la xem so. Cung kieu vien nhat, re chuot to nen
+   nhat nhu .btn-turn-on / .btn-turn-off, khong dung mau xanh mac dinh cua Bootstrap */
+.btn-stock-in {
+  --bs-btn-color: var(--success);
+  --bs-btn-border-color: #A6D9C0;
+  --bs-btn-hover-color: var(--success);
+  --bs-btn-hover-bg: var(--success-bg);
+  --bs-btn-hover-border-color: var(--success);
+  --bs-btn-active-color: var(--success);
+  --bs-btn-active-bg: var(--success-bg);
+  --bs-btn-active-border-color: var(--success);
 }
+.btn-stocktake {
+  --bs-btn-color: var(--warning);
+  --bs-btn-border-color: #E8C98F;
+  --bs-btn-hover-color: var(--warning);
+  --bs-btn-hover-bg: var(--warning-bg);
+  --bs-btn-hover-border-color: var(--warning);
+  --bs-btn-active-color: var(--warning);
+  --bs-btn-active-bg: var(--warning-bg);
+  --bs-btn-active-border-color: var(--warning);
+}
+.btn-ledger {
+  --bs-btn-color: var(--blue-500);
+  --bs-btn-border-color: #A9CBE8;
+  --bs-btn-hover-color: var(--blue-500);
+  --bs-btn-hover-bg: var(--blue-100);
+  --bs-btn-hover-border-color: var(--blue-500);
+  --bs-btn-active-color: var(--blue-500);
+  --bs-btn-active-bg: var(--blue-100);
+  --bs-btn-active-border-color: var(--blue-500);
+}
+
+/* ============ Form them / sua ============ */
 
 /* Man nhap lieu: nhan dam hon, o nhap cao hon o thanh loc tren danh sach — o day nguoi
    dung nhin tung o de go chu khong liec qua. Chi tang padding tren duoi: ghi de ca

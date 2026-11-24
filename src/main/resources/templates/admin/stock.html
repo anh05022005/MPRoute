@@ -13,17 +13,15 @@
              sectionPath  = null,
              current      = 'Tồn kho')}"></nav>
 
-    <div class="toolbar d-flex justify-content-between align-items-end flex-wrap gap-2">
-        <div th:replace="~{fragments/page-header :: page-heading(
-                 title    = 'Tồn kho',
-                 subtitle = 'Số thùng còn rảnh, đã cam kết cho đơn và thực có trong kho của từng sản phẩm')}"></div>
+    <!-- Cung bo cuc voi cac man danh muc (San pham...): nut thao tac cua man nam ben phai -->
+    <div class="toolbar d-flex justify-content-end align-items-end flex-wrap gap-2">
         <a th:href="@{/admin/stock/movements}" class="btn btn-sm btn-outline-secondary">Xem sổ kho</a>
     </div>
 
     <!--
         Canh bao doi chieu. Chi hien khi cong so kho KHONG ra dung so ton dang luu —
         day la loi trong code chu khong phai loi nhap lieu, nen phai thay ngay.
-        Dat ngay duoi ten man chu khong tren duong dan: dau trang man nao cung mot cho.
+        Dat ngay duoi thanh cong cu chu khong tren duong dan: dau trang man nao cung mot cho.
     -->
     <div th:if="${!reconcileProblems.isEmpty()}" class="alert alert-danger py-2">
         <strong>Sổ kho không khớp số tồn đang lưu.</strong> Đây là lỗi của hệ thống, không phải
@@ -41,7 +39,7 @@
             <th style="width: 120px;" class="num">Còn rảnh</th>
             <th style="width: 130px;" class="num">Đã cam kết</th>
             <th style="width: 120px;" class="num">Trong kho</th>
-            <th style="width: 210px;">Thao tác</th>
+            <th style="width: 260px;">Thao tác</th>
         </tr>
         </thead>
         <tbody>
@@ -62,22 +60,26 @@
             <td class="num" th:text="${#numbers.formatInteger(level.physicalBoxes, 1, 'POINT')}">800</td>
 
             <td>
+                <!-- row-actions: ba nut nam tren mot hang, cung co nut voi man San pham. Moi nut mot
+                     mau vien nhat (style.css .btn-stock-in / .btn-stocktake / .btn-ledger) -->
+                <div class="row-actions">
                 <!--
                     Nhap kho: dieu phoi vien lam duoc. Dung POST chu khong dung link GET —
                     link GET doi du lieu la ai gui duong dan cho minh bam cung doi duoc (CSRF).
                 -->
-                <button type="button" class="btn btn-sm btn-primary py-0"
+                <button type="button" class="btn btn-sm btn-stock-in"
                         data-bs-toggle="modal"
                         th:data-bs-target="'#receiveModal-' + ${level.product.id}">Nhập kho</button>
 
                 <!-- Kiem ke: chi quan tri vien. An nut o day VA chan that o @PreAuthorize (CBR-15) -->
-                <button type="button" class="btn btn-sm btn-outline-secondary py-0"
+                <button type="button" class="btn btn-sm btn-stocktake"
                         sec:authorize="hasRole('ADMIN')"
                         data-bs-toggle="modal"
                         th:data-bs-target="'#stocktakeModal-' + ${level.product.id}">Kiểm kê</button>
 
-                <a class="btn btn-sm btn-outline-secondary py-0"
+                <a class="btn btn-sm btn-ledger"
                    th:href="@{/admin/stock/movements(productId=${level.product.id})}">Sổ</a>
+                </div>
             </td>
         </tr>
         </tbody>

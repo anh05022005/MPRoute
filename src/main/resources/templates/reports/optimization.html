@@ -13,11 +13,10 @@
 
 <div th:fragment="content">
 
-    <div th:replace="~{fragments/page-header :: page-header(
+    <nav th:replace="~{fragments/page-header :: breadcrumb(
              sectionLabel = 'Báo cáo',
              sectionPath  = '/reports',
-             title        = 'Hiệu quả tối ưu',
-             subtitle     = 'Quãng đường sau tối ưu so với hai mốc so sánh A và B')}"></div>
+             current      = 'Hiệu quả tối ưu')}"></nav>
 
     <div th:replace="~{fragments/report-tabs :: tabs(
              active   = 'optimization',

@@ -14,9 +14,6 @@
              current      = 'Kho')}"></nav>
 
     <div class="toolbar d-flex justify-content-between align-items-end flex-wrap gap-2">
-        <div th:replace="~{fragments/page-header :: page-heading(
-                 title    = 'Kho',
-                 subtitle = 'Kho xuất hàng — điểm bắt đầu và kết thúc của mọi tuyến giao')}"></div>
         <a th:href="@{/admin/depot/create}" sec:authorize="hasRole('ADMIN')"
            class="btn btn-sm btn-primary">+ Thêm kho</a>
     </div>

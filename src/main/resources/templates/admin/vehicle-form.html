@@ -13,8 +13,7 @@
              listPath     = '/admin/vehicles',
              isNew        = ${form.id == null},
              newTitle     = 'Thêm phương tiện',
-             editTitle    = 'Sửa phương tiện',
-             subtitle     = 'Tải trọng và thể tích thùng xe là giới hạn khi xếp đơn lên xe')}"></div>
+             editTitle    = 'Sửa phương tiện')}"></div>
 
     <!-- Toan chieu rong man hinh: bon o so lieu chinh nam tren mot hang de nhin mot lan la du -->
     <form th:action="@{/admin/vehicles/save}" th:object="${form}" method="post" class="entry-form">

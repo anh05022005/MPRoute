@@ -1,7 +1,11 @@
 <!DOCTYPE html>
 <!--
-    Dau trang dung chung cho moi form them / sua (docs/05-giao-dien.md):
-    dai duong dan sat duoi thanh menu, tieu de, dong mo ta, nut quay lai danh sach ben phai.
+    Dau trang dung chung cho moi form them / sua: dai duong dan sat duoi thanh menu, roi
+    nut quay lai danh sach. Khong co dong ten form rieng — khuc cuoi cua dai duong dan
+    ("Them phuong tien", "Sua phuong tien") da noi dang o form nao.
+
+    Nut quay lai dat ben phai trong .toolbar, y nhu nut "Xem so kho" o man Ton kho: man
+    danh sach va man form cung mot cho dat nut thao tac cua man.
 
     Cach dung:
         <div th:replace="~{fragments/form-header :: form-header(
@@ -10,18 +14,14 @@
                  listPath     = '/admin/vehicles',
                  isNew        = ${form.id == null},
                  newTitle     = 'Thêm phương tiện',
-                 editTitle    = 'Sửa phương tiện',
-                 subtitle     = 'Tải trọng và thể tích thùng xe là giới hạn khi xếp đơn lên xe')}"></div>
+                 editTitle    = 'Sửa phương tiện')}"></div>
 
     rootLabel = null thi bo khuc dau — man Tai khoan khong nam trong menu Danh muc.
-    subtitle  = null thi bo dong mo ta.
 -->
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <body>
 
-<!-- Dai duong dan dat ngoai .form-header: no tran het be ngang man hinh, nam trong o flex
-     cung nut Quay lai thi bi bop lai bang chieu rong tieu de -->
-<th:block th:fragment="form-header(rootLabel, sectionLabel, listPath, isNew, newTitle, editTitle, subtitle)"
+<th:block th:fragment="form-header(rootLabel, sectionLabel, listPath, isNew, newTitle, editTitle)"
           th:with="formTitle=${isNew} ? ${newTitle} : ${editTitle}">
 
     <!-- Bat dau bang Trang chu giong moi man khac (fragments/page-header.html) -->
@@ -37,11 +37,7 @@
         <b aria-current="page" th:text="${formTitle}">Thêm phương tiện</b>
     </nav>
 
-    <div class="form-header">
-        <div class="page-header">
-            <h1 class="page-title" th:text="${formTitle}">Thêm phương tiện</h1>
-            <p th:if="${subtitle != null}" class="page-subtitle" th:text="${subtitle}">Mô tả form</p>
-        </div>
+    <div class="toolbar d-flex justify-content-end align-items-end flex-wrap gap-2">
         <a th:href="@{${listPath}}" class="btn btn-sm btn-outline-secondary">← Quay lại danh sách</a>
     </div>
 </th:block>

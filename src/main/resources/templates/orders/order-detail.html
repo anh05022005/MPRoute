@@ -8,26 +8,13 @@
 
 <div th:fragment="content">
 
-    <!-- Viet tay thay vi dung fragments/page-header: ten man co them nhan trang thai don ben canh -->
-    <nav class="breadcrumb-trail" aria-label="Đường dẫn">
-        <a th:href="@{/}">Trang chủ</a>
-        <span class="breadcrumb-sep" aria-hidden="true">›</span>
-        <a th:href="@{/orders}">Đơn hàng</a>
-        <span class="breadcrumb-sep" aria-hidden="true">›</span>
-        <b aria-current="page" th:text="${order.code}">MP2608040042</b>
-    </nav>
+    <nav th:replace="~{fragments/page-header :: breadcrumb(
+             sectionLabel = 'Đơn hàng',
+             sectionPath  = '/orders',
+             current      = ${order.code})}"></nav>
 
-    <div class="toolbar d-flex justify-content-between align-items-end flex-wrap gap-2">
-        <div class="page-header">
-            <h1 class="page-title">
-                Đơn hàng <span th:text="${order.code}">MP2608040042</span>
-                <span th:class="${order.status.name() == 'CANCELLED'} ? 'status-tag status-tag-danger'
-                               : (${order.status.name() == 'PENDING_APPROVAL'} ? 'status-tag status-tag-muted'
-                               : (${order.status.name() == 'DELIVERED'} ? 'status-tag status-tag-success' : 'status-tag status-tag-info'))"
-                      th:text="${order.status.displayName}">Chờ duyệt</span>
-            </h1>
-            <p class="page-subtitle">Hàng hóa, số tiền phải thu và lịch sử trạng thái của đơn</p>
-        </div>
+    <!-- Cung bo cuc voi man Ton kho va cac form: nut thao tac cua man nam ben phai -->
+    <div class="toolbar d-flex justify-content-end align-items-end flex-wrap gap-2">
 
         <!--
             Ba nut Duyet / Sua / Huy chi hien voi dieu phoi vien va chi khi don con o hai
@@ -103,8 +90,18 @@
         <div class="col-xl-7">
             <table class="table table-bordered table-sm align-middle">
                 <tbody>
+                <!-- Trang thai la dong dau bang: man khong co dong ten man rieng de dat nhan canh -->
                 <tr>
-                    <th style="width: 180px;">Khách hàng</th>
+                    <th style="width: 180px;">Trạng thái</th>
+                    <td>
+                        <span th:class="${order.status.name() == 'CANCELLED'} ? 'status-tag status-tag-danger'
+                                       : (${order.status.name() == 'PENDING_APPROVAL'} ? 'status-tag status-tag-muted'
+                                       : (${order.status.name() == 'DELIVERED'} ? 'status-tag status-tag-success' : 'status-tag status-tag-info'))"
+                              th:text="${order.status.displayName}">Chờ duyệt</span>
+                    </td>
+                </tr>
+                <tr>
+                    <th>Khách hàng</th>
                     <td>
                         <span th:text="${order.customer.name}">Tạp hóa Bà Lan</span>
                         — <span th:text="${order.customer.phone}">0912345678</span>

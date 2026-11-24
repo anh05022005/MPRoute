@@ -7,18 +7,15 @@
 
 <div th:fragment="content">
 
-    <div th:replace="~{fragments/page-header :: page-header(
+    <nav th:replace="~{fragments/page-header :: breadcrumb(
              sectionLabel = null,
              sectionPath  = null,
-             title        = 'Theo dõi',
-             subtitle     = 'Tiến độ từng tuyến trong ngày: điểm đã giao, giờ dự kiến và giờ thực tế')}"></div>
+             current      = 'Theo dõi')}"></nav>
 
-    <form class="toolbar d-flex align-items-end gap-2" method="get" th:action="@{/tracking}">
-        <div>
-            <label for="date" class="form-label mb-1">Ngày giao</label>
-            <input type="date" id="date" name="date" class="form-control"
-                   style="width: 195px;" th:value="${date}">
-        </div>
+    <!-- Cung kieu thanh chon ngay voi man Phan tuyen: nhan, o ngay va nut nam tren mot hang -->
+    <form class="routing-toolbar" method="get" th:action="@{/tracking}">
+        <label for="date">Ngày giao</label>
+        <input type="date" id="date" name="date" class="form-control" th:value="${date}">
         <button type="submit" class="btn btn-primary">Xem</button>
     </form>
 
@@ -26,9 +23,7 @@
          Phan biet duoc hai thu nay la khac biet giua "yen tam" va "goi nguoi xem giup" -->
     <div th:if="${board.routes.isEmpty()}" class="panel">
         <div class="text-sub small">
-            Ngày này chưa có tuyến nào được chốt. Tuyến còn ở trạng thái
-            <strong>Nháp</strong> chưa hiện ở đây — chốt kế hoạch ở màn hình
-            <a th:href="@{/routing}">Phân tuyến</a> thì tuyến mới vào diện theo dõi.
+            Ngày này chưa có tuyến nào được chốt.
         </div>
     </div>
 

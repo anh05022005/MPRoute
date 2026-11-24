@@ -7,11 +7,10 @@
 
 <div th:fragment="content">
 
-    <div th:replace="~{fragments/page-header :: page-header(
+    <nav th:replace="~{fragments/page-header :: breadcrumb(
              sectionLabel = 'Báo cáo',
              sectionPath  = '/reports',
-             title        = 'Thống kê đơn hàng',
-             subtitle     = 'Số đơn, khối lượng, thể tích và giá trị hàng theo từng kỳ')}"></div>
+             current      = 'Thống kê đơn hàng')}"></nav>
 
     <div th:replace="~{fragments/report-tabs :: tabs(
              active   = 'orders',

@@ -8,11 +8,10 @@
 
 <div th:fragment="content">
 
-    <div th:replace="~{fragments/page-header :: page-header(
+    <nav th:replace="~{fragments/page-header :: breadcrumb(
              sectionLabel = 'Tồn kho',
              sectionPath  = '/admin/stock',
-             title        = 'Sổ kho',
-             subtitle     = 'Mọi lần nhập kho, xuất kho và điều chỉnh tồn kho kèm người thực hiện')}"></div>
+             current      = 'Sổ kho')}"></nav>
 
     <div class="toolbar d-flex justify-content-between align-items-end flex-wrap gap-2">
 

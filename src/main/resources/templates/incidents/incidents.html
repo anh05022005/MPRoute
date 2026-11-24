@@ -17,11 +17,10 @@
 
 <div th:fragment="content">
 
-    <div th:replace="~{fragments/page-header :: page-header(
+    <nav th:replace="~{fragments/page-header :: breadcrumb(
              sectionLabel = null,
              sectionPath  = null,
-             title        = 'Sự cố',
-             subtitle     = 'Sự cố tài xế báo trên đường, đang chờ xử lý và đã xử lý')}"></div>
+             current      = 'Sự cố')}"></nav>
 
     <!-- Gia tri ban dau cua o loc doc thang tu dia chi (param), controller khong dua vao -->
     <form th:action="@{/incidents}" method="get" id="incident-filter-form"
@@ -63,7 +62,7 @@
             <th style="width: 140px;">Thời điểm</th>
             <th style="width: 120px;">Tuyến</th>
             <th style="width: 110px;">Xe</th>
-            <th>Tài xế</th>
+            <th style="width: 170px;">Tài xế</th>
             <th>Loại sự cố</th>
             <th style="width: 150px;">Mức độ</th>
             <th style="width: 110px;">Trạng thái</th>
@@ -123,12 +122,9 @@
             <div class="small text-sub"
                  th:if="${incident.appliedSolution != null and incident.appliedSolution.name() == 'A_RESCUE_VEHICLE'}">xe cứu hộ</div>
         </td>
-        <td th:text="${incident.driver != null} ? ${incident.driver.fullName} : '—'">Nguyễn Văn Hùng</td>
-        <td>
-            <span th:text="${incident.incidentType.displayName}">Xe hỏng</span>
-            <div class="small text-sub" th:unless="${#strings.isEmpty(incident.description)}"
-                 th:text="${incident.description}">xe bị thủng săm</div>
-        </td>
+        <!-- text-nowrap: ten tai xe nam gon mot dong. Mo ta su co chi xem o man chi tiet -->
+        <td class="text-nowrap" th:text="${incident.driver != null} ? ${incident.driver.fullName} : '—'">Nguyễn Văn Hùng</td>
+        <td th:text="${incident.incidentType.displayName}">Xe hỏng</td>
         <td th:text="${incident.severity.displayName}">Không thể tiếp tục</td>
         <td>
             <span class="status-tag" th:classappend="${isPending} ? 'status-tag-danger' : 'status-tag-muted'"

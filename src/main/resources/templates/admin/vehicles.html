@@ -8,11 +8,10 @@
 
 <div th:fragment="content">
 
-    <div th:replace="~{fragments/page-header :: page-header(
+    <nav th:replace="~{fragments/page-header :: breadcrumb(
              sectionLabel = 'Danh mục',
              sectionPath  = null,
-             title        = 'Phương tiện',
-             subtitle     = 'Đội xe giao hàng với tải trọng, thể tích thùng xe và trạng thái hoạt động')}"></div>
+             current      = 'Phương tiện')}"></nav>
 
     <div class="toolbar d-flex justify-content-between align-items-end flex-wrap gap-2">
 

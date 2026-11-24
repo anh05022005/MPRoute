@@ -7,11 +7,10 @@
 
 <div th:fragment="content">
 
-    <div th:replace="~{fragments/page-header :: page-header(
+    <nav th:replace="~{fragments/page-header :: breadcrumb(
              sectionLabel = null,
              sectionPath  = null,
-             title        = 'Tham số hệ thống',
-             subtitle     = 'Tốc độ trung bình, thời gian bốc dỡ, giờ xuất phát và các thông số dùng khi phân tuyến')}"></div>
+             current      = 'Tham số hệ thống')}"></nav>
 
     <form th:action="@{/admin/settings/save}" th:object="${form}" method="post" style="max-width: 900px;">
 

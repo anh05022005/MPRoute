@@ -1,33 +1,24 @@
 <!DOCTYPE html>
 <!--
-    Dau trang dung chung cho moi man hinh khong phai form (docs/05-giao-dien.md): dai duong dan
-    (breadcrumb) sat duoi thanh menu, roi ten man va mot dong mo ta man dung de lam gi.
-    Form them / sua dung fragments/form-header.html vi con co nut quay lai danh sach ben phai.
+    Dai duong dan (breadcrumb) dung chung cho moi man hinh, dat sat duoi thanh menu.
+    Man khong co dong ten man rieng: khuc cuoi cua dai duong dan da noi dang o man nao, them mot
+    dong tieu de to ngay ben duoi chi lap lai va day noi dung xuong.
 
     Cach dung:
-        <div th:replace="~{fragments/page-header :: page-header(
+        <nav th:replace="~{fragments/page-header :: breadcrumb(
                  sectionLabel = 'Danh mục',
                  sectionPath  = null,
-                 title        = 'Sản phẩm',
-                 subtitle     = 'Hàng hóa kinh doanh cùng khối lượng, thể tích mỗi thùng và đơn giá')}"></div>
+                 current      = 'Sản phẩm')}"></nav>
 
     sectionLabel = null thi bo khuc giua: man nam thang tren menu (Don hang, Theo doi...).
     sectionPath  = null thi khuc giua la chu thuong, khong bam duoc — "Danh muc" chi la mot
     nhom menu, khong co trang rieng de quay ve.
-    subtitle     = null thi bo dong mo ta.
 
-    Can nut ben phai ten man (Them kho, Xem so kho...) thi goi rieng hai manh: "breadcrumb" dat
-    ngoai, "page-heading" dat trong .toolbar cung voi nut, nhu man Kho va Ton kho. Dai duong dan
-    phai nam ngoai .toolbar: no tran het be ngang man hinh, nam trong mot o flex thi bi bop lai.
+    Dai duong dan phai nam ngoai .toolbar: no tran het be ngang man hinh, nam trong mot o flex
+    thi bi bop lai.
 -->
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <body>
-
-<!-- th:block: dai duong dan va phan ten man la hai khoi ngang hang, khong boc chung mot the -->
-<th:block th:fragment="page-header(sectionLabel, sectionPath, title, subtitle)">
-    <nav th:replace="~{fragments/page-header :: breadcrumb(${sectionLabel}, ${sectionPath}, ${title})}"></nav>
-    <div th:replace="~{fragments/page-header :: page-heading(${title}, ${subtitle})}"></div>
-</th:block>
 
 <nav th:fragment="breadcrumb(sectionLabel, sectionPath, current)" class="breadcrumb-trail" aria-label="Đường dẫn">
     <a th:href="@{/}">Trang chủ</a>
@@ -39,11 +30,6 @@
     </th:block>
     <b aria-current="page" th:text="${current}">Sản phẩm</b>
 </nav>
-
-<div th:fragment="page-heading(title, subtitle)" class="page-header">
-    <h1 class="page-title" th:text="${title}">Sản phẩm</h1>
-    <p th:if="${subtitle != null}" class="page-subtitle" th:text="${subtitle}">Mô tả màn hình</p>
-</div>
 
 </body>
 </html>
