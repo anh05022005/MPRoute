@@ -196,7 +196,7 @@ Tạo 1 tuyến đã chốt, gán cho `taixe01`, có 3 điểm giao trong đó:
 - Điểm 2: đang `DELIVERING` — **có `amount_to_collect > 0` để demo nhập tiền**
 - Điểm 3: `PENDING`
 
-Tạo thêm 1 tuyến cho `taixe02` cũng `IN_PROGRESS` với 2 điểm chưa giao, để demo được **Phương án B — chèn vào tuyến khác** khi xử lý sự cố.
+Tạo thêm 1 tuyến cho `taixe02` cũng `IN_PROGRESS` với 2 điểm chưa giao. Tuyến này trước đây dùng để demo **Phương án B — chèn vào tuyến khác**; B đang tắt (`09` mục A14) nên giờ nó chỉ để màn Theo dõi có hai tuyến cùng chạy.
 
 ### Hôm qua và các ngày trước — trạng thái `COMPLETED`
 
@@ -288,8 +288,8 @@ Chuẩn bị theo đúng thứ tự này, tập ít nhất 3 lần. **In ra gi�
 | 11 | Bấm "Đã giao" ở điểm có tiền mặt | Hộp thoại nhập tiền |
 | 11b | Quay lại tab điều phối, mở **Theo dõi** | Điểm vừa giao đã sang xanh, thanh tiến độ nhích lên — điều phối biết ngay mà không phải gọi điện hỏi tài xế |
 | 12 | Bấm "Báo sự cố", chọn xe hỏng, không thể tiếp tục | |
-| 13 | Quay lại tab điều phối, mở xử lý sự cố | **Ba phương án kèm km phát sinh — đây là điểm nhấn** |
-| 14 | Chọn phương án B, áp dụng | ETA cập nhật, email gửi khách |
+| 13 | Quay lại tab điều phối, mở xử lý sự cố | **Hai phương án (điều xe cứu hộ, hoãn) kèm km phát sinh — đây là điểm nhấn** |
+| 14 | Chọn phương án A, chọn tài xế, áp dụng | ETA cập nhật, email gửi khách |
 | 15 | Mở trang tra cứu, nhập mã đơn | Khách thấy hành trình và ETA mới |
 | 16 | Đăng nhập `admin`, mở báo cáo RPT-03 | **Bảng 10 ngày, mức giảm trung bình** |
 

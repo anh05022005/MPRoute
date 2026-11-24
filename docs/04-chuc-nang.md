@@ -293,8 +293,9 @@ Hiện thông tin sự cố, vị trí xe trên bản đồ, danh sách điểm 
 ### ★ CN-06-07 Sinh phương án A — xe cứu hộ
 Tìm xe `AVAILABLE` đang ở kho, chưa có tuyến trong ngày sự cố, đủ sức chứa. Tính km phát sinh = kho → điểm sự cố + lộ trình còn lại.
 
-### ★ CN-06-08 Sinh phương án B — chèn vào tuyến khác
+### ~~CN-06-08 Sinh phương án B — chèn vào tuyến khác~~ — **đang tắt** (`09` mục A14)
 Dùng Cheapest Insertion. Kiểm sức chứa còn lại của tuyến ứng viên. Không đủ → loại khỏi danh sách.
+Code vẫn giữ, tắt bằng công tắc `INSERT_INTO_OTHER_ROUTE_ENABLED`; màn sự cố chỉ hiện A và C.
 
 ### ★ CN-06-09 Sinh phương án C — hoãn
 Luôn hiện, luôn xếp cuối.

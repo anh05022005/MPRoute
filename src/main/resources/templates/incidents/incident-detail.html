@@ -2,9 +2,10 @@
 <!--
     SCR-11 — Man hinh xu ly mot su co (CN-06-06 -> CN-06-12).
 
-    Bo cuc tu tren xuong: mot bang gom thong tin su co va cac diem chua giao (doc mot lan la nam
-    du tinh hinh), roi ban do ben trai, bang phuong an ben phai. Ban do dinh lai khi cuon de vua
-    doc phuong an vua nhin khoang cach tu kho ra diem su co.
+    Bo cuc hai cot: ben trai tu tren xuong la thong tin su co, cac diem chua giao, roi bang
+    phuong an (doc mot mach tu tinh hinh toi cach xu ly); ben phai la ban do, ti le 2:1 giong man
+    Phan tuyen. Ban do dinh lai khi cuon de vua doc phuong an vua nhin khoang cach tu kho ra diem
+    su co.
 
     Chon mot dong phuong an thi khung ben duoi doi sang mo ta va nut ap dung cua dong do
     (js/incident-detail.js). Bam ap dung thi hop xac nhan liet ke tung thay doi se xay ra: noi
@@ -41,113 +42,101 @@
              sectionPath  = '/incidents',
              current      = ${'Sự cố trên tuyến ' + incident.route.code})}"></nav>
 
-    <!-- Viet tay thay vi dung fragments/page-header: ten man co them nhan trang thai su co -->
-    <div class="toolbar d-flex justify-content-between align-items-end flex-wrap gap-2">
-        <div class="page-header">
-            <h1 class="page-title">
-                <span th:text="'Sự cố trên tuyến ' + ${incident.route.code}">Sự cố trên tuyến TT26112112</span>
-                <span class="status-tag" th:classappend="${isPending} ? 'status-tag-danger' : 'status-tag-muted'"
-                      th:text="${incident.status.displayName}">Chờ xử lý</span>
-            </h1>
-            <p class="page-subtitle">Vị trí xe, các điểm chưa giao và phương án xử lý phần còn lại của tuyến</p>
-        </div>
+    <div class="toolbar">
         <a class="btn btn-sm btn-outline-secondary" th:href="@{/incidents}">← Danh sách sự cố</a>
     </div>
 
-    <!--
-        ============ Thong tin su co + diem chua giao ============
-        Mot bang sau cot chia ba cap nhan - gia tri. Phan diem chua giao dung lai chinh cac cot
-        do (ma don trai qua hai cot) nen hai phan thang hang voi nhau.
-    -->
-    <table class="table info-table mb-4">
-        <colgroup>
-            <col style="width: 9%;">
-            <col style="width: 23%;">
-            <col style="width: 9%;">
-            <col style="width: 18%;">
-            <col style="width: 11%;">
-            <col style="width: 30%;">
-        </colgroup>
-        <tbody>
-        <tr class="info-section">
-            <th colspan="6">Thông tin sự cố</th>
-        </tr>
-        <tr>
-            <td class="info-label">Loại sự cố</td>
-            <td th:text="${incident.incidentType.displayName}">Xe hỏng</td>
-            <td class="info-label">Mức độ</td>
-            <td th:text="${incident.severity.displayName}"
-                th:classappend="${incident.severity.name() == 'CANNOT_CONTINUE'} ? 'text-critical'">Không thể tiếp tục</td>
-            <td class="info-label">Thời điểm báo</td>
-            <td th:text="${#temporals.format(incident.reportedAt, 'HH:mm dd/MM/yyyy')}">23:55 21/11/2026</td>
-        </tr>
-        <tr>
-            <td class="info-label">Tài xế</td>
-            <td>
-                <!-- So dien thoai bam goi duoc: dieu phoi vien thuong goi tai xe ngay khi mo su co -->
-                <th:block th:if="${incident.driver != null}">
-                    <span th:text="${incident.driver.fullName}">Nguyễn Văn Hùng</span> ·
-                    <a th:href="${'tel:' + incident.driver.phone}" th:text="${incident.driver.phone}">0987654321</a>
-                </th:block>
-                <span th:if="${incident.driver == null}">—</span>
-            </td>
-            <!-- Phuong an A doi xe cua tuyen sang xe cuu ho, nen sau khi xu ly xe cua tuyen la xe cuu ho -->
-            <td class="info-label" th:text="${isRescued} ? 'Xe cứu hộ' : 'Xe'">Xe</td>
-            <td th:text="${incident.route.vehicle.licensePlate} + ' · ' + ${incident.route.vehicle.status.displayName}">
-                29H-123.45 · Bảo trì</td>
-            <td class="info-label">Vị trí</td>
-            <td th:if="${incident.latitude == null}">Chưa có tọa độ</td>
-            <!-- So sanh voi true chu khong viet thang: cot co the null o du lieu cu, SpEL khong doi null sang boolean -->
-            <td th:if="${incident.latitude != null and incident.estimatedLocation == true}" class="text-warning-strong">
-                Ước lượng theo điểm giao gần nhất đã xong</td>
-            <td th:if="${incident.latitude != null and incident.estimatedLocation != true}">
-                Tọa độ lấy từ điện thoại tài xế</td>
-        </tr>
-        <tr>
-            <td class="info-label">Mô tả</td>
-            <td colspan="5" th:text="${#strings.isEmpty(incident.description)} ? '—' : ${incident.description}">—</td>
-        </tr>
-
-        <tr class="info-section">
-            <th colspan="6" th:text="'Điểm chưa giao (' + ${remainingStops.size()} + ' điểm)'">Điểm chưa giao (1 điểm)</th>
-        </tr>
-        <tr class="info-columns" th:unless="${remainingStops.isEmpty()}">
-            <td>#</td>
-            <td>Khách hàng</td>
-            <td colspan="2">Mã đơn</td>
-            <td class="num">Khối lượng</td>
-            <td class="num">Thể tích</td>
-        </tr>
-        <tr th:each="stop : ${remainingStops}">
-            <td th:text="${stop.sequence}">4</td>
-            <td th:text="${stop.order.customer.name}">Tạp hóa Đức Lợi</td>
-            <td colspan="2" th:text="${stop.order.code}">MP2611210008</td>
-            <td class="num"
-                th:text="${#numbers.formatDecimal(stop.order.totalWeight, 1, 'POINT', 1, 'COMMA')} + ' kg'">97,5 kg</td>
-            <td class="num"
-                th:text="${#numbers.formatDecimal(stop.order.totalVolume, 1, 'POINT', 3, 'COMMA')} + ' m³'">1,336 m³</td>
-        </tr>
-        <tr th:if="${remainingStops.isEmpty()}">
-            <td colspan="6" class="text-center text-sub py-3">Tuyến này không còn điểm nào chưa giao.</td>
-        </tr>
-        </tbody>
-    </table>
-
     <div class="incident-layout">
 
-        <!-- ============ CN-06-06 Vi tri xe tren ban do ============ -->
-        <div class="incident-map">
-            <h2 class="block-title">Vị trí xe và điểm chưa giao</h2>
-            <div class="map-frame">
-                <div id="routing-map" class="map-canvas"></div>
-                <div class="map-legend">
-                    <span><span class="legend-swatch" style="background: var(--blue-900);"></span>Vị trí sự cố và kho</span>
-                    <span><span class="legend-swatch" style="background: var(--route-1);"></span>Điểm chưa giao</span>
-                </div>
-            </div>
-        </div>
+        <!-- Cot trai: tinh hinh su co roi toi cach xu ly -->
+        <div class="incident-main">
+            <!--
+                ============ Thong tin su co ============
+                Bon cot chia hai cap nhan - gia tri moi dong, vua nua chieu ngang man hinh
+            -->
+            <table class="table info-table mb-4">
+                <colgroup>
+                    <col style="width: 25%;">
+                    <col style="width: 25%;">
+                    <col style="width: 25%;">
+                    <col style="width: 25%;">
+                </colgroup>
+                <tbody>
+                <!-- Nhan trang thai nam o dau bang: man khong co dong ten man rieng de dat canh -->
+                <tr class="info-section">
+                    <th colspan="4">
+                        Thông tin sự cố
+                        <span class="status-tag ms-2" th:classappend="${isPending} ? 'status-tag-danger' : 'status-tag-muted'"
+                              th:text="${incident.status.displayName}">Chờ xử lý</span>
+                    </th>
+                </tr>
+                <tr>
+                    <td class="info-label">Loại sự cố</td>
+                    <td th:text="${incident.incidentType.displayName}">Xe hỏng</td>
+                    <td class="info-label">Mức độ</td>
+                    <td th:text="${incident.severity.displayName}"
+                        th:classappend="${incident.severity.name() == 'CANNOT_CONTINUE'} ? 'text-critical'">Không thể tiếp tục</td>
+                </tr>
+                <tr>
+                    <td class="info-label">Tài xế</td>
+                    <td>
+                        <!-- So dien thoai bam goi duoc: dieu phoi vien thuong goi tai xe ngay khi mo su co -->
+                        <th:block th:if="${incident.driver != null}">
+                            <span th:text="${incident.driver.fullName}">Nguyễn Văn Hùng</span> ·
+                            <a th:href="${'tel:' + incident.driver.phone}" th:text="${incident.driver.phone}">0987654321</a>
+                        </th:block>
+                        <span th:if="${incident.driver == null}">—</span>
+                    </td>
+                    <!-- Phuong an A doi xe cua tuyen sang xe cuu ho, nen sau khi xu ly xe cua tuyen la xe cuu ho -->
+                    <td class="info-label" th:text="${isRescued} ? 'Xe cứu hộ' : 'Xe'">Xe</td>
+                    <td th:text="${incident.route.vehicle.licensePlate} + ' · ' + ${incident.route.vehicle.status.displayName}">
+                        29H-123.45 · Bảo trì</td>
+                </tr>
+                <tr>
+                    <td class="info-label">Thời điểm báo</td>
+                    <td th:text="${#temporals.format(incident.reportedAt, 'HH:mm dd/MM/yyyy')}">23:55 21/11/2026</td>
+                    <td class="info-label">Vị trí</td>
+                    <td th:if="${incident.latitude == null}">Chưa có tọa độ</td>
+                    <!-- So sanh voi true chu khong viet thang: cot co the null o du lieu cu, SpEL khong doi null sang boolean -->
+                    <td th:if="${incident.latitude != null and incident.estimatedLocation == true}" class="text-warning-strong">
+                        Ước lượng theo điểm giao gần nhất đã xong</td>
+                    <td th:if="${incident.latitude != null and incident.estimatedLocation != true}">
+                        Tọa độ lấy từ điện thoại tài xế</td>
+                </tr>
+                <tr>
+                    <td class="info-label">Mô tả</td>
+                    <td colspan="3" th:text="${#strings.isEmpty(incident.description)} ? '—' : ${incident.description}">—</td>
+                </tr>
+                </tbody>
+            </table>
 
-        <div>
+            <!-- ============ Diem chua giao: bang rieng, nam cot chia deu ============ -->
+            <table class="table info-table mb-4">
+                <tbody>
+                <tr class="info-section">
+                    <th colspan="5" th:text="'Điểm chưa giao (' + ${remainingStops.size()} + ' điểm)'">Điểm chưa giao (1 điểm)</th>
+                </tr>
+                <tr class="info-columns" th:unless="${remainingStops.isEmpty()}">
+                    <td>#</td>
+                    <td>Khách hàng</td>
+                    <td>Mã đơn</td>
+                    <td class="num">Khối lượng</td>
+                    <td class="num">Thể tích</td>
+                </tr>
+                <tr th:each="stop : ${remainingStops}">
+                    <td th:text="${stop.sequence}">4</td>
+                    <td th:text="${stop.order.customer.name}">Tạp hóa Đức Lợi</td>
+                    <td th:text="${stop.order.code}">MP2611210008</td>
+                    <td class="num"
+                        th:text="${#numbers.formatDecimal(stop.order.totalWeight, 1, 'POINT', 1, 'COMMA')} + ' kg'">97,5 kg</td>
+                    <td class="num"
+                        th:text="${#numbers.formatDecimal(stop.order.totalVolume, 1, 'POINT', 3, 'COMMA')} + ' m³'">1,336 m³</td>
+                </tr>
+                <tr th:if="${remainingStops.isEmpty()}">
+                    <td colspan="5" class="text-center text-sub py-3">Tuyến này không còn điểm nào chưa giao.</td>
+                </tr>
+                </tbody>
+            </table>
             <!--
                 ============ CN-06-07 -> CN-06-10 Cac phuong an ============
                 Xep theo km phat sinh tang dan, rieng phuong an C luon xep cuoi du km bang 0
@@ -188,11 +177,10 @@
                                        th:id="'option-' + ${optionStat.index}"
                                        th:value="${optionStat.index}" th:checked="${optionStat.first}">
                             </td>
-                            <td>
+                            <!-- Dong gon mot hang: nguon luc can (CN-06-10) noi trong khung mo ta ben duoi, re chuot vao dong cung thay -->
+                            <td th:title="${option.resourceNeeded()}">
                                 <label class="option-title" th:for="'option-' + ${optionStat.index}"
                                        th:text="${optionStat.count} + '. ' + ${option.title()}">1. Điều xe 29H-1071 ra sang hàng</label>
-                                <div class="small text-sub" th:text="${option.resourceNeeded()}">
-                                    Xe 29H-1071 (801 kg / 10,0 m³) và một tài xế rảnh</div>
                             </td>
                             <td class="num"
                                 th:text="${#numbers.formatDecimal(option.extraDistanceMeters() / 1000, 1, 'POINT', 1, 'COMMA')} + ' km'">18,1 km</td>
@@ -379,6 +367,23 @@
                 </table>
             </th:block>
         </div>
+
+        <!--
+            ============ CN-06-06 Vi tri xe tren ban do — cot phai ============
+            Cung kieu khung voi ban do man Phan tuyen (section-card co dai tieu de xam)
+        -->
+        <aside class="incident-map">
+            <section class="section-card">
+                <div class="section-card-head">
+                    <span class="section-card-title">Vị trí xe và điểm chưa giao</span>
+                </div>
+                <div id="routing-map" class="map-canvas"></div>
+                <div class="map-legend">
+                    <span><span class="legend-swatch" style="background: var(--blue-900);"></span>Vị trí sự cố và kho</span>
+                    <span><span class="legend-swatch" style="background: var(--route-1);"></span>Điểm chưa giao</span>
+                </div>
+            </section>
+        </aside>
     </div>
 
     <!-- Dat trong <div hidden> chu khong phai <script>: ly do xem comment cung cho o routing.html -->

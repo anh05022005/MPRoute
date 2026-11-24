@@ -471,8 +471,8 @@ xuất phát của chặng đầu:
 | Chạy tối ưu, lưu kéo thả | Kho | `DEPARTURE_TIME` của ngày giao; tuyến hôm nay thì lấy `max(DEPARTURE_TIME, giờ hiện tại + DEPOT_PREPARATION_TIME)` | `RoutingService.plannedDepartureOn` |
 | Tài xế bấm nhận hàng | Kho | Giờ rời kho thật | `RoutingService.recalculate` |
 | Tài xế cập nhật xong một điểm (giao xong, thất bại, hoãn) | **Điểm vừa cập nhật** | Giờ bấm nút | `RoutingService.refreshRemainingEta` |
-| Xử lý sự cố, phương án A (xem trước và áp dụng) | Vị trí sự cố | Giờ hiện tại + thời gian xe cứu hộ chạy từ kho ra | `IncidentSolutionService.rescueArrivalAtIncident`, `assignRescueEtas` |
-| Xử lý sự cố, phương án B (xem trước và áp dụng) | Điểm tuyến nhận vừa giao xong (chưa giao điểm nào thì kho) | Giờ hiện tại | `IncidentSolutionService.assignInsertionEtas` |
+| Xử lý sự cố, phương án A (xem trước và áp dụng) | Vị trí sự cố | Giờ hiện tại + thời gian xe cứu hộ chạy từ kho ra + thời gian sang hàng (`LOADING_TIME`) | `IncidentSolutionService.transferDoneAt`, `assignRescueEtas` |
+| Xử lý sự cố, phương án B (xem trước và áp dụng) | Vị trí sự cố | Giờ hiện tại + thời gian xe nhận chạy từ điểm vừa giao xong (chưa giao điểm nào thì kho) tới vị trí sự cố + thời gian sang hàng (`LOADING_TIME`) | `IncidentSolutionService.transferDoneAt`, `assignInsertionEtas` |
 | Xử lý sự cố, xe chậm nhưng đi tiếp được | — | Cộng thẳng số phút trễ vào ETA các điểm còn lại | `IncidentService.handleDelay` |
 
 Ở dòng thứ ba, chặng đầu **không** cộng thời gian bốc dỡ: tài xế bấm "Đã giao" khi đã dỡ hàng
@@ -510,9 +510,9 @@ B13. TRA VE (bestCost, bestPosition)
 **Bước B4 rất quan trọng:** xe đã đi qua các điểm trước rồi, không thể chèn vào quá khứ.
 
 Trong code (`IncidentSolutionService.insertAll`), tuyến đưa vào gồm **điểm xe vừa giao xong** làm
-mốc, rồi tới các điểm chưa giao; gọi với `lastVisitedIndex = 0` để cấm chèn trước mốc. Thiếu mốc
-thì vị trí đầu tuyến lấy kho làm điểm trước (bước B5 sai). Bước xem trước và bước áp dụng **cùng
-gọi hàm này**, nên thứ tự tài xế chạy thật đúng bằng thứ tự đã hiện (`docs/09` mục B10).
+mốc, rồi tới các điểm chưa giao. Thiếu mốc thì vị trí đầu tuyến lấy kho làm điểm trước (bước B5
+sai). Bước xem trước và bước áp dụng **cùng gọi hàm này**, nên thứ tự tài xế chạy thật đúng bằng
+thứ tự đã hiện (`docs/09` mục B10).
 
 **Sau mỗi lần chèn phải kiểm tra lại sức chứa.** Nếu tuyến ứng viên không đủ chỗ cho toàn bộ điểm còn lại thì loại tuyến đó khỏi danh sách phương án.
 
@@ -525,6 +525,25 @@ km phat sinh = (vi tri hien tai xe cuu -> diem su co)
 ```
 
 Ghi rõ điều này trong báo cáo, đừng bỏ qua — nó cho thấy bạn hiểu bài toán thực tế chứ không chỉ chép công thức.
+
+Code làm đúng công thức này trong `CheapestInsertion.insertAllAfterPickup` (`docs/09` mục B12):
+
+```
+HAM insertAllAfterPickup(tuyen, viTriHienTai, diemSuCo, cacDiemMoi, matrix):
+
+B1.  truoc = tongQuangDuong(tuyen)
+B2.  chen diemSuCo vao ngay sau viTriHienTai          // xe ghe sang hang truoc tien
+B3.  VOI moi diem trong cacDiemMoi:
+B4.      insertionCost(tuyen, diem, viTriCua(diemSuCo), matrix)   // cam chen truoc diem su co
+B5.      NEU khong du suc chua THI TRA VE "khong kha thi"
+B6.  TRA VE tongQuangDuong(tuyen) - truoc
+```
+
+Hiệu ở B6 tự gồm đủ ba phần của công thức: tuyến "sau" đi qua điểm sự cố còn tuyến "trước" thì
+không. Bước B4 cấm chèn trước điểm sự cố vì trước lúc sang hàng thì hàng chưa có trên xe. Điểm sự
+cố nặng 0 kg, 0 m³ và đứng ngay đầu nên kiểm tổng sức chứa chính là kiểm lúc xe nặng nhất. Ví dụ
+tính tay ở test `insertionAfterPickupCountsDetourToIncident`: phương án B ra 8000 m, code cũ không
+ghé điểm sự cố chỉ ra 4000 m.
 
 ---
 

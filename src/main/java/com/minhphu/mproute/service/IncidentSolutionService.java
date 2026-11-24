@@ -16,7 +16,6 @@ import com.minhphu.mproute.service.optimization.EtaCalculator;
 import com.minhphu.mproute.service.optimization.OptimizationPoint;
 import com.minhphu.mproute.service.optimization.OptimizationRoute;
 import com.minhphu.mproute.service.optimization.OptimizationVehicle;
-import com.minhphu.mproute.service.optimization.RouteDistanceCalculator;
 import com.minhphu.mproute.service.optimization.heuristic.CheapestInsertion;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,13 +34,18 @@ import java.util.Map;
 /**
  * Sinh ba nhom phuong an xu ly su co, xep theo km phat sinh (CN-06-07 -> CN-06-10).
  *
+ * Phuong an B hien dang TAT bang cong tac INSERT_INTO_OTHER_ROUTE_ENABLED (docs/09 muc A14):
+ * man su co chi hien A va C. Code cua B van giu nguyen ben duoi.
+ *
  * KM PHAT SINH LA THUOC DO DUY NHAT DUNG DE XEP HANG, va no phai duoc tinh giong nhau cho ca
  * ba phuong an, neu khong thi bang xep hang vo nghia. Dinh nghia thong nhat o day:
  *
  *     km phat sinh = so met he thong phai chay THEM so voi truong hop khong co su co
  *
  * Voi phuong an A do la ca chuyen cua xe cuu ho (kho -> diem su co -> cac diem con lai -> kho).
- * Voi phuong an B do la tong chi phi chen cac diem vao tuyen khac. Voi phuong an C thi bang 0,
+ * Voi phuong an B do la doan xe nhan ghe diem su co sang hang, quay lai lo trinh, cong chi phi
+ * chen cac diem vao tuyen cua no. Ca hai deu gom doan TOI diem su co, vi hang dang nam o do —
+ * thieu o mot ben thi ben do luon duoc xep len tren mot cach sai. Voi phuong an C thi bang 0,
  * nhung C VAN LUON XEP CUOI (BR06-08, BR06-11): hoan la khong ai phai chay them met nao, nhung
  * doi lai khach khong nhan duoc hang hom nay — mot cai gia khong do bang km duoc.
  *
@@ -53,6 +57,16 @@ import java.util.Map;
 @RequiredArgsConstructor
 @Slf4j
 public class IncidentSolutionService {
+
+    /**
+     * Cong tac phuong an B (chen vao tuyen khac dang chay). Dang TAT (docs/09 muc A14): man su co
+     * chi con A va C, toi da hai phuong an.
+     *
+     * Tat bang cong tac chu khong xoa code: B dung chung ma tran, ham ETA va bang xep hang voi A,
+     * go ra la phai sua lan vao nhung cho do. Doi thanh true la bat lai nguyen ven, kem test
+     * cua CheapestInsertion van chay.
+     */
+    public static final boolean INSERT_INTO_OTHER_ROUTE_ENABLED = false;
 
     /** Chi so quy uoc trong ma tran dung rieng cho bai toan su co. */
     private static final int DEPOT_INDEX = 0;
@@ -113,13 +127,17 @@ public class IncidentSolutionService {
             return options;
         }
 
-        List<Route> candidateRoutes = candidateRoutesFor(brokenRoute);
+        // Phuong an B dang tat thi khong can nap diem cua cac tuyen khac vao ma tran
+        List<Route> candidateRoutes = INSERT_INTO_OTHER_ROUTE_ENABLED
+                ? candidateRoutesFor(brokenRoute) : List.of();
 
         // Mot ma tran chung cho tat ca: kho, diem su co, diem con lai, va diem cua cac tuyen ung vien
         MatrixContext context = buildMatrix(incident, brokenRoute, remainingStops, candidateRoutes);
 
         buildRescueOption(remainingStops, context, brokenRoute.getDeliveryDate()).ifPresent(options::add);
-        options.addAll(buildInsertionOptions(remainingStops, candidateRoutes, context));
+        if (INSERT_INTO_OTHER_ROUTE_ENABLED) {
+            options.addAll(buildInsertionOptions(remainingStops, candidateRoutes, context));
+        }
 
         // BR06-05, BR06-10 — xep theo km phat sinh tang dan
         options.sort(Comparator.comparingDouble(SolutionOption::extraDistanceMeters));
@@ -183,7 +201,7 @@ public class IncidentSolutionService {
         extra += matrix[previous][DEPOT_INDEX];   // chang cuoi ve kho (CBR-01)
 
         List<StopEta> etas = estimateEtas(remainingStops, context, INCIDENT_INDEX,
-                rescueArrivalAtIncident(context));
+                transferDoneAt(context, DEPOT_INDEX));
 
         return java.util.Optional.of(new SolutionOption(
                 SolutionType.A_RESCUE_VEHICLE,
@@ -197,23 +215,35 @@ public class IncidentSolutionService {
     }
 
     /*
-     * Gio xuat phat cua cac diem con lai = BAY GIO + thoi gian xe cuu ho chay tu kho toi
-     * diem su co. Sang hang xong xe moi bat dau chang dau tien, nen moc tinh ETA la luc no
-     * co mat tai diem su co chu khong phai luc no roi kho.
+     * Moc tinh ETA cua phuong an A va B: luc xe nhan hang SANG HANG XONG tai diem su co.
+     *
+     *     = BAY GIO + thoi gian chay tu cho xe dang dung toi diem su co + thoi gian sang hang
+     *
+     * Hang cua tuyen hong dang nam tren xe hong, nen xe nhan phai toi diem su co va chuyen hang
+     * sang xong moi bat dau chang dau tien. Phuong an A xe xuat phat tu KHO, phuong an B tu diem
+     * xe nhan vua giao xong.
+     *
+     * Thoi gian sang hang lay bang LOADING_TIME (thoi gian boc do mot cho dung): chua co tham so
+     * rieng, va chuyen vai chuc thung tu xe nay sang xe kia cung co do lon nhu do hang o mot diem.
+     * Cung mot cong thuc cho ca A va B de cot "Gio giao moi" cua hai phuong an so sanh duoc voi
+     * nhau — mot ben cong thoi gian sang hang, mot ben khong thi ben kia luon trong som hon.
      *
      * Tach thanh ham rieng vi luc XEM TRUOC phuong an va luc AP DUNG phai ra cung mot gio:
      * dieu phoi vien chon phuong an theo con so tren man hinh, thu gui khach phai mang dung so do.
      */
-    private LocalDateTime rescueArrivalAtIncident(MatrixContext context) {
+    private LocalDateTime transferDoneAt(MatrixContext context, int fromIndex) {
         double toIncidentMinutes =
-                (context.matrix()[DEPOT_INDEX][INCIDENT_INDEX] / 1000.0) / context.speedKmh() * 60.0;
-        return LocalDateTime.now().plusMinutes(Math.round(toIncidentMinutes));
+                (context.matrix()[fromIndex][INCIDENT_INDEX] / 1000.0) / context.speedKmh() * 60.0;
+        return LocalDateTime.now().plusMinutes(Math.round(toIncidentMinutes) + context.loadingMinutes());
     }
 
     // ==================== CN-06-08 phuong an B ====================
 
     /**
      * Chen cac diem con lai vao mot tuyen khac dang chay, dung Cheapest Insertion (BR06-07).
+     *
+     * Xe nhan GHE DIEM SU CO SANG HANG truoc roi moi giao duoc cac diem do (docs/03 muc 10),
+     * nen ca km phat sinh lan ETA deu tinh ca doan ghe nay — xem insertAll va transferDoneAt.
      *
      * PHAI CHEN DUOC HET thi phuong an moi kha thi. Chen duoc ba trong bon diem khong giup gi:
      * diem con lai van khong ai giao, ma dieu phoi vien lai tuong da xong.
@@ -237,13 +267,14 @@ public class IncidentSolutionService {
             }
 
             /*
-             * Moc tinh ETA cua tuyen ung vien la VI TRI HIEN TAI cua no, tuc diem no vua giao
-             * xong; chua giao diem nao thi lay kho. Lay kho trong moi truong hop la sai theo
-             * huong lac quan: xe da di duoc mot doan roi ma van tinh nhu vua roi kho.
+             * Moc tinh ETA la DIEM SU CO, luc sang hang xong. Xe nhan chay toi do tu VI TRI HIEN
+             * TAI cua no, tuc diem vua giao xong; chua giao diem nao thi lay kho. Lay kho trong
+             * moi truong hop la sai theo huong lac quan: xe da di duoc mot doan roi ma van tinh
+             * nhu vua roi kho.
              */
-            int originIndex = currentPositionIndexOf(candidate, context);
+            int currentIndex = currentPositionIndexOf(candidate, context);
             List<StopEta> etas = estimateEtasOfPoints(insertion.remainingPoints(), context,
-                    originIndex, LocalDateTime.now());
+                    INCIDENT_INDEX, transferDoneAt(context, currentIndex));
 
             String driverName = (candidate.getDriver() == null) ? "chưa có tài xế"
                     : candidate.getDriver().getFullName();
@@ -252,7 +283,8 @@ public class IncidentSolutionService {
                     SolutionType.B_INSERT_OTHER_ROUTE,
                     "Chèn vào tuyến " + candidate.getCode() + " — " + candidate.getVehicle().getLicensePlate(),
                     insertion.extraDistance(),
-                    String.format("Tuyến %s của %s nhận thêm %d điểm, không cần huy động xe mới",
+                    String.format("Tuyến %s của %s ghé vị trí sự cố sang hàng rồi giao thêm %d điểm, "
+                                    + "không cần huy động xe mới",
                             candidate.getCode(), driverName, remainingStops.size()),
                     null,
                     candidate.getId(),
@@ -264,9 +296,11 @@ public class IncidentSolutionService {
     /**
      * Ket qua chen het cac diem cua tuyen hong vao mot tuyen ung vien.
      *
-     * @param route                  tuyen sau khi chen; diem dau co the la diem moc (xem insertAll)
-     * @param firstRemainingPosition vi tri diem chua giao dau tien trong route, tuc bo qua diem moc
-     * @param extraDistance          so met tuyen dai them vi phai giao them cac diem nay
+     * @param route                  tuyen sau khi chen: [moc] -> diem su co -> cac diem chua giao
+     *                               (xem insertAll)
+     * @param firstRemainingPosition vi tri diem chua giao dau tien trong route, tuc ngay sau diem su co
+     * @param extraDistance          so met xe nhan phai chay them: ghe diem su co sang hang, quay lai
+     *                               lo trinh, va giao them cac diem nay
      */
     private record Insertion(OptimizationRoute route, int firstRemainingPosition, double extraDistance) {
 
@@ -291,10 +325,12 @@ public class IncidentSolutionService {
                 vehicle.getMaxWeight(), vehicle.getMaxVolume()));
 
         /*
-         * Dat DIEM XE VUA GIAO XONG len dau tuyen lam moc, va cam chen truoc no
-         * (lastVisitedIndex = 0). Thieu moc thi chen len dau tuyen se tinh nhu xe dang dung o
-         * kho: diem gan kho duoc xep len truoc du xe dang o tan dau kia thanh pho, tai xe phai
-         * chay nguoc ve roi lai quay ra (docs/03 muc 10, buoc B5).
+         * Buoc 1 — dung lai lo trinh CON LAI cua xe nhan khi chua co su co:
+         *     [moc] -> cac diem chua giao cua no -> kho
+         *
+         * Moc la DIEM XE VUA GIAO XONG, chinh la cho xe dang dung. Thieu moc thi chang dau
+         * se tinh tu kho: xe dang o tan dau kia thanh pho ma van tinh nhu vua roi kho (docs/03
+         * muc 10, buoc B5). Chua giao diem nao thi khong co moc, xe coi nhu dang o kho.
          *
          * Moc them thang vao danh sach chu khong qua addPoint: hang cua diem da giao khong con
          * tren xe, cong vao thi suc chua con lai bi tinh thieu.
@@ -309,31 +345,49 @@ public class IncidentSolutionService {
             working.addPoint(context.pointOfOrder(stop.getOrder().getId()));
         }
 
-        // Chang kho -> moc nam trong ca hai con so, tru nhau thi triet tieu nen hieu so van dung
-        double before = RouteDistanceCalculator.calculateTotalDistance(working, context.matrix());
-
-        CheapestInsertion cheapestInsertion = new CheapestInsertion();
+        List<OptimizationPoint> pointsToInsert = new ArrayList<>();
         for (RouteStop stop : stopsToInsert) {
-            OptimizationPoint point = context.pointOfOrder(stop.getOrder().getId());
-            if (!cheapestInsertion.insertCheapest(working, point, lastVisitedIndex, context.matrix())) {
-                return null;
-            }
+            pointsToInsert.add(context.pointOfOrder(stop.getOrder().getId()));
         }
 
-        double after = RouteDistanceCalculator.calculateTotalDistance(working, context.matrix());
-        return new Insertion(working, lastVisitedIndex + 1, after - before);
+        /*
+         * Buoc 2 — ghe diem su co sang hang roi chen cac diem cua tuyen hong (xem
+         * CheapestInsertion.insertAllAfterPickup). Chang kho -> moc nam trong ca tong truoc lan
+         * tong sau, tru nhau thi triet tieu, nen km phat sinh chi con phan xe nhan chay them.
+         */
+        double extraDistance = new CheapestInsertion().insertAllAfterPickup(
+                working, lastVisitedIndex, context.incidentPoint(), pointsToInsert, context.matrix());
+        if (extraDistance < 0) {
+            return null;   // BR06-09: khong du suc chua cho het
+        }
+
+        // Diem su co o vi tri lastVisitedIndex + 1, diem chua giao dau tien ngay sau no
+        return new Insertion(working, lastVisitedIndex + 2, extraDistance);
     }
 
     /**
-     * Phuong an B luc AP DUNG: ma don cac diem chua giao cua tuyen nhan, theo thu tu sau khi chen.
+     * Ke hoach chen cua phuong an B luc AP DUNG.
+     *
+     * @param orderIds            ma don cac diem chua giao cua tuyen nhan, theo thu tu sau khi chen
+     *                            (khong gom diem su co — no khong phai mot don)
+     * @param extraDistanceMeters km phat sinh, da gom doan ghe diem su co sang hang
+     */
+    public record InsertionPlan(List<Long> orderIds, double extraDistanceMeters) {}
+
+    /**
+     * Phuong an B luc AP DUNG: thu tu cac diem chua giao cua tuyen nhan va km phat sinh.
      *
      * Truoc day buoc ap dung noi cac diem vao cuoi tuyen, nen thu tu giao, km phat sinh va ETA
      * sau khi ap dung deu khac con so dieu phoi vien thay luc chon (docs/09 muc B10).
      *
+     * Km phat sinh lay tu CHINH lan chen nay chu khong lay hieu tong quang duong tuyen nhan truoc
+     * va sau: bang route_stops chi chua don hang, khong co diem su co, nen tong quang duong luu
+     * cua tuyen khong gom doan ghe sang hang (docs/09 muc B12).
+     *
      * Goi TRUOC khi chuyen diem sang tuyen nhan, luc tuyen hong con giu cac diem chua giao.
      */
     @Transactional
-    public List<Long> plannedInsertionOrder(Incident incident, Route targetRoute) {
+    public InsertionPlan planInsertion(Incident incident, Route targetRoute) {
         Route brokenRoute = incident.getRoute();
         List<RouteStop> remainingStops = remainingStopsOf(brokenRoute);
         MatrixContext context = buildMatrix(incident, brokenRoute, remainingStops, List.of(targetRoute));
@@ -351,7 +405,7 @@ public class IncidentSolutionService {
         for (OptimizationPoint point : insertion.remainingPoints()) {
             orderIds.add(point.getOrderId());
         }
-        return orderIds;
+        return new InsertionPlan(orderIds, insertion.extraDistance());
     }
 
     // ==================== CN-06-09 phuong an C ====================
@@ -399,12 +453,16 @@ public class IncidentSolutionService {
             return;
         }
         MatrixContext context = buildMatrix(incident, route, remainingStops, List.of());
-        writeEtas(remainingStops, context, INCIDENT_INDEX, rescueArrivalAtIncident(context));
+        writeEtas(remainingStops, context, INCIDENT_INDEX, transferDoneAt(context, DEPOT_INDEX));
     }
 
     /**
-     * Phuong an B: tuyen nhan them diem chay tiep tu diem no vua giao xong, tinh tu bay gio.
-     * Ca diem cu cua tuyen do cung duoc tinh lai, vi diem chen vao co the dung truoc chung.
+     * Phuong an B: xe nhan chay tu diem no vua giao xong toi diem su co, sang hang, roi chay tiep.
+     * Ca diem cu cua tuyen do cung duoc tinh lai, vi chung cung phai cho xe ghe sang hang xong.
+     *
+     * Moc giong het buoc xem truoc (buildInsertionOptions): diem su co, luc sang hang xong. Moi
+     * diem chua giao cua tuyen nhan deu nam SAU diem su co (insertAll cam chen truoc no), nen
+     * tinh ETA tu diem su co la dung cho tat ca.
      */
     @Transactional
     public void assignInsertionEtas(Incident incident, Route targetRoute) {
@@ -414,7 +472,8 @@ public class IncidentSolutionService {
         }
         // Cac diem cua tuyen hong da chuyen sang tuyen nhan, nen o day chi con mot tuyen de nap
         MatrixContext context = buildMatrix(incident, incident.getRoute(), List.of(), List.of(targetRoute));
-        writeEtas(remainingStops, context, currentPositionIndexOf(targetRoute, context), LocalDateTime.now());
+        writeEtas(remainingStops, context, INCIDENT_INDEX,
+                transferDoneAt(context, currentPositionIndexOf(targetRoute, context)));
     }
 
     private void writeEtas(List<RouteStop> stops, MatrixContext context,
@@ -432,10 +491,13 @@ public class IncidentSolutionService {
      *
      * @param indexByOrderId chi so trong ma tran cua tung don
      * @param pointByOrderId doi tuong diem tuong ung, de dua thang cho CheapestInsertion
+     * @param incidentPoint  diem xay ra su co (chi so INCIDENT_INDEX), de chen vao tuyen xe nhan
+     *                       o phuong an B
      */
     private record MatrixContext(double[][] matrix,
                                  Map<Long, Integer> indexByOrderId,
                                  Map<Long, OptimizationPoint> pointByOrderId,
+                                 OptimizationPoint incidentPoint,
                                  double speedKmh,
                                  int loadingMinutes) {
 
@@ -456,8 +518,9 @@ public class IncidentSolutionService {
         // Chi so 0 la kho, chi so 1 la diem xay ra su co — quy uoc rieng cua bai toan nay
         points.add(OptimizationPoint.depot(
                 brokenRoute.getDepot().getLatitude(), brokenRoute.getDepot().getLongitude()));
-        points.add(OptimizationPoint.forOrder(null, "Vi tri su co",
-                incident.getLatitude(), incident.getLongitude(), 0, 0));
+        OptimizationPoint incidentPoint = OptimizationPoint.forOrder(null, "Vi tri su co",
+                incident.getLatitude(), incident.getLongitude(), 0, 0);
+        points.add(incidentPoint);
 
         Map<Long, OptimizationPoint> pointByOrderId = new LinkedHashMap<>();
         addStops(points, pointByOrderId, remainingStops);
@@ -482,7 +545,7 @@ public class IncidentSolutionService {
             indexByOrderId.put(entry.getKey(), entry.getValue().getMatrixIndex());
         }
 
-        return new MatrixContext(matrix.meters(), indexByOrderId, pointByOrderId,
+        return new MatrixContext(matrix.meters(), indexByOrderId, pointByOrderId, incidentPoint,
                 systemParameterService.getDouble(SystemParameterService.AVERAGE_SPEED),
                 systemParameterService.getInt(SystemParameterService.LOADING_TIME));
     }

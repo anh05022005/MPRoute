@@ -1889,18 +1889,19 @@ input.driver-input-minutes { width: 88px; height: 44px; text-align: center; font
 .info-table .text-critical { color: var(--danger); }
 .info-table .text-warning-strong { color: var(--warning); }
 
-/* Ban do ben trai dinh lai khi cuon: bang phuong an va khung mo ta co the dai hon ban do,
-   cuon xuong doc van nhin duoc vi tri xe va cac diem chua giao */
+/* Cung bo cuc man Phan tuyen (.routing-layout): cot trai rong gap doi cot ban do, ban do cao
+   360px dinh lai khi cuon — cuon xuong doc phuong an van nhin duoc vi tri xe */
 .incident-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 20px;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 24px;
   align-items: start;
 }
 .incident-map {
   position: sticky;
   top: 12px;
 }
+.incident-map .map-canvas { height: 360px; }
 @media (max-width: 991px) {
   .incident-layout { grid-template-columns: 1fr; }
   .incident-map { position: static; }

@@ -251,7 +251,7 @@ public class IncidentService {
      *
      * BA PHUONG AN LAM BA VIEC KHAC HAN NHAU voi cung cac diem chua giao do:
      *   A — doi tuyen sang xe cuu ho, tuyen chay tiep binh thuong
-     *   B — chuyen cac diem sang mot tuyen khac dang chay, tuyen cu ket thuc tai day
+     *   B — xe cua mot tuyen khac dang chay ghe sang hang roi giao not, tuyen cu ket thuc tai day
      *   C — hoan cac diem sang hom sau, tuyen cu ket thuc tai day
      *
      * Diem chung: sau khi ap dung, KHONG diem nao con lo lung. Do la phep thu quan trong nhat
@@ -269,6 +269,14 @@ public class IncidentService {
         }
         if (solutionType == null) {
             throw new IllegalArgumentException("Bắt buộc chọn một phương án.");
+        }
+        /*
+         * Phuong an B dang tat (docs/09 muc A14). Man hinh khong hien no, nhung van chan o day:
+         * gui thang solutionType=B_INSERT_OTHER_ROUTE len thi khong duoc lot qua (CBR-15).
+         */
+        if (solutionType == SolutionType.B_INSERT_OTHER_ROUTE
+                && !IncidentSolutionService.INSERT_INTO_OTHER_ROUTE_ENABLED) {
+            throw new IllegalArgumentException("Phương án chèn vào tuyến khác đang tạm tắt.");
         }
 
         Route brokenRoute = incident.getRoute();
@@ -406,8 +414,11 @@ public class IncidentService {
      * UNIQUE toan bang (CBR-02), tao dong moi ma khong xoa dong cu la dam thang vao rang buoc do.
      *
      * Cac diem duoc xep DUNG VI TRI ma buoc xem truoc da chon (Cheapest Insertion), khong noi
-     * vao cuoi tuyen. Nho vay hieu tong quang duong truoc va sau o dong return cuoi ham ra
-     * dung so km phat sinh da hien cho dieu phoi vien.
+     * vao cuoi tuyen.
+     *
+     * Km phat sinh lay tu chinh ke hoach chen (planInsertion), giong phuong an A lay tu phuong an
+     * da hien. KHONG lay hieu tong quang duong tuyen nhan truoc va sau: route_stops chi chua don
+     * hang, khong co diem su co, nen hieu do thieu doan xe nhan ghe sang hang (docs/09 muc B12).
      */
     private double applyInsertIntoRoute(Incident incident, List<RouteStop> remainingStops,
                                         Long targetRouteId, Long userId) {
@@ -424,9 +435,8 @@ public class IncidentService {
         }
 
         // Thu tu chen tinh TRUOC khi chuyen diem, luc tuyen hong con giu cac diem chua giao
-        List<Long> plannedOrder = incidentSolutionService.plannedInsertionOrder(incident, target);
-
-        double beforeDistance = target.getTotalDistance();
+        IncidentSolutionService.InsertionPlan plan = incidentSolutionService.planInsertion(incident, target);
+        List<Long> plannedOrder = plan.orderIds();
 
         /*
          * Buoc 1 — chuyen diem sang tuyen nhan, dat SO THU TU TAM la so am cho moi diem se doi cho.
@@ -483,9 +493,9 @@ public class IncidentService {
         closeBrokenRoute(brokenRoute, userId, "Cac diem con lai chuyen sang tuyen " + target.getCode());
 
         routingService.recalculate(List.of(target));
-        // Nhu phuong an A: ETA phai tinh tu cho xe nhan dang dung, khong tu kho buoi sang
+        // Nhu phuong an A: ETA tinh tu luc sang hang xong tai diem su co, khong tu kho buoi sang
         incidentSolutionService.assignInsertionEtas(incident, target);
-        return Math.max(target.getTotalDistance() - beforeDistance, 0);
+        return plan.extraDistanceMeters();
     }
 
     /**

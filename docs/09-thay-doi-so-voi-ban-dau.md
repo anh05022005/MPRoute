@@ -235,7 +235,7 @@ tuyến bỏ ô chọn thuật toán, chỉ còn nút **Chạy tối ưu**; tham
 | Thay đổi | Chi tiết |
 |---|---|
 | Đã xóa | `NearestNeighborSolver`, `TwoOptImprover`, `NN2OptSolver` và 3 lớp test của chúng |
-| Giữ lại | `CheapestInsertion` trong `optimization/heuristic/` — màn Sự cố dùng để chèn đơn sang tuyến khác (CN-06-08) |
+| Giữ lại | `CheapestInsertion` trong `optimization/heuristic/` — màn Sự cố dùng để chèn đơn sang tuyến khác (CN-06-08, đang tắt từ mục A14 nhưng code vẫn giữ) |
 | Chức năng bỏ | CN-03-04 (chọn thuật toán), CN-09-03 (bảng so sánh NN với NN + 2-opt) |
 | Test bắt buộc | Từ 14 còn 7. Hai ràng buộc sức chứa do `orToolsRespectsBothCapacityDimensions` canh |
 | Chương 4 | Còn bảng gap OR-Tools trên 10 bài Augerat (CN-09-02) và hai mốc A, B (CN-03-08). Mất bảng "tự cài đặt so với thư viện" |
@@ -336,6 +336,26 @@ sách thì không, nên chuyển màn không biết mình đang ở đâu.
 
 **Đã thử rồi bỏ.** Gộp danh sách sự cố vào màn Theo dõi và bỏ mục menu *Sự cố*. Làm xong, dùng
 thử thấy không ổn nên trả lại như cũ: *Sự cố* vẫn là mục menu và màn hình riêng.
+
+### A14. Tắt phương án B — màn sự cố chỉ còn tối đa hai phương án
+
+**Vấn đề.** Phương án B (chèn các điểm còn lại vào một tuyến khác đang chạy, CN-06-08) phức tạp hơn
+hẳn hai phương án kia, cả khi dùng lẫn khi giảng lại: xe nhận phải ghé vị trí sự cố sang hàng
+(mục B12), tuyến nhận bị đánh số lại, cùng lúc hai tài xế và hai nhóm khách bị ảnh hưởng. Đổi lại
+nó chỉ hiện ra khi có đúng một tuyến khác đang chạy, còn đủ chỗ trống.
+
+**Đã đổi (22/11/2026).** Màn sự cố chỉ còn **A (điều xe cứu hộ)** và **C (hoãn sang mai)**, tối đa
+hai phương án. Không có xe rảnh đủ sức chứa thì chỉ còn C.
+
+Tắt bằng một công tắc `IncidentSolutionService.INSERT_INTO_OTHER_ROUTE_ENABLED = false`, **không xóa
+code**:
+- `generateOptions` không sinh phương án B, cũng không nạp điểm của các tuyến khác vào ma trận.
+- `IncidentService.applySolution` từ chối `B_INSERT_OTHER_ROUTE` nếu có ai gửi thẳng request lên
+  (CBR-15), vì giao diện không còn nút đó.
+- Code của B, `CheapestInsertion` và test của nó vẫn giữ nguyên. Đổi công tắc thành `true` là bật lại.
+
+Giá trị `B_INSERT_OTHER_ROUTE` vẫn còn trong enum `SolutionType`, vì sự cố đã xử lý bằng B trước đây
+vẫn mang giá trị đó trong cột `applied_solution`.
 
 ---
 
@@ -554,7 +574,7 @@ cuối, tức nối hết vào cuối tuyến. Thứ tự giao thật khác th�
 khi áp dụng cũng khác con số điều phối viên dựa vào để chọn.
 
 Sửa: tách phần chèn thành một hàm `IncidentSolutionService.insertAll` mà **cả hai bước cùng gọi**.
-Bước áp dụng gọi lại hàm đó qua `plannedInsertionOrder` để lấy thứ tự, rồi đánh lại số thứ tự các
+Bước áp dụng gọi lại hàm đó qua `planInsertion` để lấy thứ tự, rồi đánh lại số thứ tự các
 điểm chưa giao của tuyến nhận theo đúng thứ tự đó. Đánh số qua hai lượt, lượt đầu đặt số âm tạm:
 cặp `(route_id, sequence)` đặt `UNIQUE` và MySQL kiểm sau **từng** câu `UPDATE`, nên đánh thẳng sang
 số mới thì giữa chừng sẽ có hai điểm cùng một số.
@@ -570,15 +590,15 @@ test (`cheapestInsertionPicksCorrectPosition`, trường hợp 2), chỉ là t�
 của điểm mốc đã giao rồi nên không tính vào sức chứa còn lại.
 
 Nhờ cả hai chỗ, **km phát sinh đã hiện bằng đúng hiệu tổng quãng đường của tuyến nhận trước và
-sau khi áp dụng**: chặng kho → mốc nằm trong cả hai con số nên trừ nhau thì triệt tiêu.
+sau khi áp dụng**: chặng kho → mốc nằm trong cả hai con số nên trừ nhau thì triệt tiêu. (Từ B12,
+km phát sinh gồm thêm đoạn ghé vị trí sự cố, nên bước áp dụng lấy số từ chính kế hoạch chèn.)
 
 Đi kèm: sau khi xếp lại, chỉ điểm đầu tiên chưa giao là `DELIVERING`, còn lại `PENDING`. Trước đây
 điểm "đang giao" của tuyến hỏng mang nguyên trạng thái sang, nên tuyến nhận có hai điểm cùng
 "đang giao" và `/track` báo hai khách "xe đang tới" cùng lúc.
 
-Còn lệch, **chưa** sửa: `docs/03` mục 10 tính km phát sinh của phương án B **gồm cả đoạn xe nhận
-ghé điểm sự cố để sang hàng**. Code chưa tính đoạn này, tuyến nhận được xếp như thể hàng đã nằm sẵn
-trên xe. Vì vậy km của B đang thấp hơn thực tế, còn km của A thì đã gồm đoạn kho → điểm sự cố.
+Còn lệch lúc đó: km phát sinh của phương án B chưa gồm đoạn xe nhận ghé điểm sự cố để sang hàng.
+Đã sửa ở mục B12.
 
 ### B11. Tuyến xếp trong ngày tính như xe lăn bánh ngay lúc bấm phân tuyến
 
@@ -605,6 +625,52 @@ không cộng thêm gì.
 
 Chưa sửa: chốt kế hoạch không tính lại ETA, nên email gửi khách mang mốc của lần bấm phân tuyến
 hoặc lần lưu kéo thả gần nhất, chứ không phải mốc lúc bấm chốt.
+
+### B12. Phương án B tính như hàng đã nằm sẵn trên xe nhận
+
+Hàng của các điểm chưa giao đang nằm trên **xe hỏng**. Muốn giao được, xe nhận phải chạy tới vị trí
+sự cố, sang hàng, rồi mới quay lại lộ trình. `docs/03` mục 10 đã ghi công thức km phát sinh gồm
+đoạn này, nhưng code chỉ chèn thẳng các điểm vào tuyến xe nhận. Hệ quả:
+
+- **Km phát sinh của B thấp hơn thực tế**, trong khi km của A đã gồm đoạn kho → vị trí sự cố. Bảng
+  xếp hạng nghiêng về B một cách sai.
+- **ETA của B quá sớm**: thiếu thời gian chạy tới chỗ xe hỏng và thời gian sang hàng.
+- **Cheapest Insertion có thể xếp một điểm của tuyến hỏng lên trước cả lúc xe nhận lấy được hàng.**
+
+Ví dụ tính tay (test `insertionAfterPickupCountsDetourToIncident`): trên một đường thẳng, kho ở
+0, xe nhận vừa giao xong ở M = 4 km, còn điểm X = 6 km, điểm cần chuyển K = 8 km, xe hỏng ở
+S = 10 km. Code cũ chèn K vào giữa M và X, báo **4 km** phát sinh. Thực tế xe nhận chạy
+M → S → K → X → kho, phát sinh **8 km**.
+
+Sửa (22/11/2026): thêm `CheapestInsertion.insertAllAfterPickup`.
+
+1. Chèn vị trí sự cố **ngay sau** chỗ xe nhận đang đứng (điểm vừa giao xong, chưa giao điểm nào
+   thì kho).
+2. Chèn từng điểm của tuyến hỏng bằng Cheapest Insertion, **cấm chèn trước vị trí sự cố**.
+3. Km phát sinh = tổng quãng đường sau − trước. Tuyến "sau" đi qua vị trí sự cố còn tuyến
+   "trước" thì không, nên con số tự gồm đủ ba phần của công thức trong `docs/03`.
+
+Giả định xe nhận ghé vị trí sự cố **ngay**, trước cả các điểm còn lại của chính nó, vì xe hỏng
+không thể chờ cả buổi. Cho ghé muộn hơn thì thành bài toán lấy-giao hàng (pickup and delivery),
+quá phạm vi đồ án. Nhờ vị trí sự cố đứng đầu, ngay sau khi sang hàng là lúc xe nặng nhất, nên
+kiểm tổng sức chứa như cũ là đủ.
+
+ETA của B tính từ vị trí sự cố, mốc = giờ hiện tại + thời gian chạy từ chỗ xe nhận tới vị trí sự
+cố + thời gian sang hàng. Thời gian sang hàng tạm lấy `LOADING_TIME`. Phương án A cũng cộng thời
+gian sang hàng (trước đây chỉ tính giờ xe cứu hộ tới nơi), để cột "Giờ giao mới" của A và B so
+được với nhau. Cả hai dùng chung hàm `IncidentSolutionService.transferDoneAt`, thay cho
+`rescueArrivalAtIncident` ở mục B9.
+
+Bước áp dụng lấy km phát sinh từ chính kế hoạch chèn (`planInsertion`), không lấy hiệu tổng quãng
+đường tuyến nhận trước và sau nữa. Bảng `route_stops` chỉ chứa đơn hàng, không có điểm sự cố, nên
+hiệu đó thiếu đúng đoạn ghé sang hàng.
+
+Giới hạn còn lại:
+- `total_distance` của tuyến nhận vẫn chỉ tính kho → các điểm giao → kho, không gồm đoạn ghé sang
+  hàng. Phương án A cũng vậy: tuyến đổi sang xe cứu hộ không gồm đoạn kho → vị trí sự cố. Km chạy
+  thêm thật của sự cố nằm ở `incidents.extra_distance`.
+- Hệ thống không báo cho tài xế tuyến nhận phải ghé vị trí sự cố. Điều phối viên gọi điện báo,
+  màn tài xế chỉ hiện thêm các điểm giao.
 
 ## C. Chi tiết kỹ thuật phát sinh khi code thật
 

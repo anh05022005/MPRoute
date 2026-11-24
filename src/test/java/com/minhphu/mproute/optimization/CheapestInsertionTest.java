@@ -7,6 +7,8 @@ import com.minhphu.mproute.service.optimization.RouteDistanceCalculator;
 import com.minhphu.mproute.service.optimization.heuristic.CheapestInsertion;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -162,5 +164,95 @@ class CheapestInsertionTest {
         // Va khong duoc lang le chen bua vao khi khong con cho
         assertFalse(insertion.insertCheapest(bulkyRoute, point(C, "C", 100, 1), -1, MATRIX));
         assertEquals(2, bulkyRoute.getPoints().size(), "Chen that bai ma van them diem vao tuyen");
+    }
+
+    /*
+     * Nam diem tren mot con duong thang, toa do theo met tinh tu kho, khoang cach = hieu toa do:
+     *
+     *   KHO ------ M ---- X ---- K ---- S
+     *    0       4000   6000   8000  10000
+     *
+     *   M: diem xe nhan VUA GIAO XONG (xe dang dung o day)
+     *   X: diem chua giao cua chinh xe nhan
+     *   K: diem chua giao cua tuyen hong, can chuyen sang xe nhan
+     *   S: cho xe hong nam, hang cua K dang o tren xe do
+     */
+    private static final double[][] LINE_MATRIX = {
+            /* tu KHO */ {    0, 10000, 4000, 6000, 8000},
+            /* tu S   */ {10000,     0, 6000, 4000, 2000},
+            /* tu M   */ { 4000,  6000,    0, 2000, 4000},
+            /* tu X   */ { 6000,  4000, 2000,    0, 2000},
+            /* tu K   */ { 8000,  2000, 4000, 2000,    0}
+    };
+
+    private static final int S = 1;
+    private static final int M = 2;
+    private static final int X = 3;
+    private static final int K = 4;
+
+    /**
+     * Phuong an B (docs/09 muc B12): km phat sinh phai gom doan xe nhan ghe cho xe hong sang hang.
+     */
+    @Test
+    void insertionAfterPickupCountsDetourToIncident() {
+
+        /*
+         * Tuyen con lai cua xe nhan khi chua co su co: KHO -> M -> X -> KHO
+         *     = 4000 + 2000 + 6000 = 12000 m
+         *
+         * M them thang (khong qua addPoint) vi hang cua M da giao, khong con tren xe.
+         */
+        OptimizationRoute route = new OptimizationRoute(
+                new OptimizationVehicle(1L, "29H-123.45", 10_000, 100));
+        route.getPoints().add(point(M, "M", 100, 1));
+        route.addPoint(point(X, "X", 100, 1));
+
+        OptimizationPoint incident = point(S, "Vi tri su co", 0, 0);
+        OptimizationPoint brokenStop = point(K, "K", 100, 1);
+
+        double extra = new CheapestInsertion().insertAllAfterPickup(
+                route, 0, incident, List.of(brokenStop), LINE_MATRIX);
+
+        /*
+         * B1. S chen ngay sau M: [M, S, X].
+         *
+         * B2. Chen K, chi xet cac vi tri SAU S:
+         *   vi tri 2 (giua S va X)  : D[S][K] + D[K][X] - D[S][X]   = 2000 + 2000 - 4000 = 0   <-- RE NHAT
+         *   vi tri 3 (giua X va KHO): D[X][K] + D[K][KHO] - D[X][KHO] = 2000 + 8000 - 6000 = 4000
+         *
+         * Vi tri 1 (giua M va S) cung co chi phi 0 va dung truoc, khong cam thi no duoc chon —
+         * tuc giao K truoc khi lay duoc hang cua K. Vi vay thu tu dung phai la M, S, K, X.
+         */
+        assertEquals(List.of(M, S, K, X), route.getPoints().stream().map(OptimizationPoint::getMatrixIndex).toList(),
+                "K phai nam SAU diem su co: chua sang hang thi chua co hang de giao");
+
+        /*
+         * B3. Tuyen moi: KHO -> M -> S -> K -> X -> KHO
+         *     = 4000 + 6000 + 2000 + 2000 + 6000 = 20000 m
+         *
+         * Km phat sinh = 20000 - 12000 = 8000 m, tach ra:
+         *     (M -> S) 6000 + (S -> quay lai lo trinh o X) 4000 - (doan M -> X khong con di thang) 2000
+         *     + chi phi chen K 0 = 8000
+         *
+         * Code cu chen thang K vao [M, X] ma khong ghe S: cho re nhat la giua M va X, chi phi
+         * D[M][K] + D[K][X] - D[M][X] = 4000 + 2000 - 2000 = 4000 — thieu mot nua.
+         */
+        assertEquals(20000, route.getTotalDistance(), 0.001);
+        assertEquals(8000, extra, 0.001,
+                "Km phat sinh phai gom doan M -> S -> quay lai, khong chi chi phi chen K (4000)");
+
+        // Suc chua: S nang 0 nen tong hang chi con X va K
+        assertEquals(200, route.getTotalWeight(), 0.001);
+
+        /*
+         * Xe khong du cho thi bao khong chen duoc (-1), khong chen bua. Xe 150 kg dang cho X
+         * 100 kg, nhan them K 100 kg la 200 > 150.
+         */
+        OptimizationRoute smallRoute = new OptimizationRoute(
+                new OptimizationVehicle(2L, "29H-678.90", 150, 100));
+        smallRoute.getPoints().add(point(M, "M", 100, 1));
+        smallRoute.addPoint(point(X, "X", 100, 1));
+        assertEquals(-1, new CheapestInsertion().insertAllAfterPickup(
+                smallRoute, 0, point(S, "Vi tri su co", 0, 0), List.of(point(K, "K", 100, 1)), LINE_MATRIX), 0.001);
     }
 }

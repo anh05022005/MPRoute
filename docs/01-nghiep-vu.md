@@ -227,9 +227,9 @@ Spring Security cần tiền tố `ROLE_` khi tạo `GrantedAuthority`, nên `AD
 | BR06-02 | Tự lấy tọa độ GPS. Không lấy được thì dùng tọa độ điểm giao gần nhất đã xong, ghi chú là ước lượng |
 | BR06-03 | Mức độ: `CAN_CONTINUE` hoặc `CANNOT_CONTINUE` |
 | BR06-04 | `CAN_CONTINUE`: nhập số phút chậm trễ, hệ thống chỉ cộng vào ETA các điểm còn lại, không sinh phương án |
-| BR06-05 | `CANNOT_CONTINUE`: sinh 3 nhóm phương án, xếp theo km phát sinh tăng dần |
+| BR06-05 | `CANNOT_CONTINUE`: sinh các nhóm phương án, xếp theo km phát sinh tăng dần. Phương án B đang tắt nên chỉ còn A và C, tối đa hai phương án (`09` mục A14) |
 | BR06-06 | **Phương án A** (`A_RESCUE_VEHICLE`) — điều xe `AVAILABLE` đang ở kho và chưa có tuyến trong ngày sự cố ra sang hàng. Km phát sinh = kho → điểm sự cố + phần lộ trình còn lại. **Bắt buộc chọn tài xế lái xe cứu hộ**, lấy trong số tài xế rảnh của ngày đó hoặc chính tài xế cũ. Tài xế được chọn nhận tuyến chạy tiếp (`09` mục A12) |
-| BR06-07 | **Phương án B** (`B_INSERT_OTHER_ROUTE`) — chèn các điểm còn lại vào tuyến khác đang chạy, dùng Cheapest Insertion. Phải kiểm sức chứa còn lại |
+| BR06-07 | **Đang tắt** (`09` mục A14). **Phương án B** (`B_INSERT_OTHER_ROUTE`) — chèn các điểm còn lại vào tuyến khác đang chạy, dùng Cheapest Insertion. Phải kiểm sức chứa còn lại. Xe nhận **ghé vị trí sự cố sang hàng trước**, km phát sinh và ETA gồm cả đoạn này (`09` mục B12) |
 | BR06-08 | **Phương án C** (`C_POSTPONE`) — hoãn sang hôm sau. Km phát sinh = 0 nhưng luôn xếp cuối |
 | BR06-09 | Chỉ hiện phương án khả thi. Vi phạm sức chứa thì loại |
 | BR06-10 | Mỗi phương án hiện: km phát sinh, ETA mới của từng khách, nguồn lực cần huy động |

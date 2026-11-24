@@ -144,6 +144,59 @@ public class CheapestInsertion {
     }
 
     /**
+     * Chen TOAN BO cac diem cua tuyen hong vao tuyen dang chay, voi dieu kien xe nhan phai GHE
+     * DIEM SU CO SANG HANG truoc khi giao bat ky diem nao trong so do (docs/03 muc 10).
+     *
+     * Hang cua tuyen hong dang nam tren xe hong. Chen thang cac diem vao tuyen xe nhan la tinh
+     * nhu hang da nam san tren xe — thieu doan xe chay toi cho xe hong va quay lai lo trinh, nen
+     * km phat sinh va ETA deu thap hon thuc te.
+     *
+     * Ba buoc:
+     *   1. Chen diem su co NGAY SAU vi tri hien tai cua xe. Xe hong nam giua duong, khong the bat
+     *      no cho den cuoi buoi. Cho ghe muon hon thi thanh bai toan lay-giao hang (pickup and
+     *      delivery), qua pham vi do an.
+     *   2. Chen tung diem bang findCheapestPosition, coi DIEM SU CO la diem cuoi da di qua: truoc
+     *      luc sang hang thi hang chua co tren xe, nen khong duoc giao truoc do.
+     *   3. Km phat sinh = tong quang duong sau - truoc. "Sau" di qua diem su co con "truoc" thi
+     *      khong, nen hieu so tu gom du ba phan: (vi tri xe -> diem su co) + (diem su co -> quay
+     *      lai lo trinh) + chi phi chen cac diem.
+     *
+     * Suc chua: diem su co co khoi luong va the tich bang 0 va them thang vao danh sach — no chi
+     * la cho xe ghe qua, khong phai mot don. Vi diem su co dung ngay dau, ngay sau khi sang hang
+     * xe cho DAY NHAT dung bang tong hang con lai cong hang chen them, roi nhe dan sau moi diem
+     * giao. Nen kiem tong nhu insertCheapest dang lam la kiem dung luc xe nang nhat.
+     *
+     * @param route            tuyen con lai cua xe nhan: [diem vua giao xong] + cac diem chua giao.
+     *                         Bi sua truc tiep; khong chen duoc het thi bo tuyen nay di
+     * @param lastVisitedIndex vi tri diem xe vua giao xong trong route; -1 neu xe chua giao diem nao
+     * @param pickupPoint      diem xay ra su co, noi sang hang
+     * @param newPoints        cac diem chua giao cua tuyen hong
+     * @param matrix           ma tran khoang cach da nap san, met
+     * @return so met xe nhan phai chay them, hoac -1 neu xe khong du suc chua cho het
+     */
+    public double insertAllAfterPickup(OptimizationRoute route, int lastVisitedIndex,
+                                       OptimizationPoint pickupPoint, List<OptimizationPoint> newPoints,
+                                       double[][] matrix) {
+
+        double before = RouteDistanceCalculator.calculateTotalDistance(route, matrix);
+
+        // B1. Diem su co dung ngay sau vi tri hien tai cua xe
+        int pickupPosition = lastVisitedIndex + 1;
+        route.getPoints().add(pickupPosition, pickupPoint);
+
+        // B2. Diem su co thanh "diem cuoi da di qua": moi diem chen vao deu nam sau no
+        for (OptimizationPoint newPoint : newPoints) {
+            if (!insertCheapest(route, newPoint, pickupPosition, matrix)) {
+                return -1;
+            }
+        }
+
+        // B3. Tinh lai tu dau chu khong cong don: danh sach diem rong thi insertCheapest khong chay lan nao
+        RouteDistanceCalculator.updateTotalDistance(route, matrix);
+        return route.getTotalDistance() - before;
+    }
+
+    /**
      * Xe con cho duoc diem nay khong — kiem CA HAI rang buoc (CBR-03, CBR-04).
      *
      * Buoc nay de quen nhat khi xu ly su co: dang gap chuyen xe hong, chen diem vao
