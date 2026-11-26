@@ -41,14 +41,15 @@ import java.util.Optional;
  * Nghiep vu cua man hinh tai xe — SCR-12 (CN-05-01 -> CN-05-05).
  *
  * BR05-01 LA DIEU QUAN TRONG NHAT CUA LOP NAY: tai xe chi duoc thay tuyen CUA CHINH MINH,
- * trong NGAY HOM NAY. Phep loc do nam o day, tang service — khong phai o giao dien.
+ * trong NGAY HOM NAY — hoac tuyen ngay truoc minh chay do chua xong (xem currentRouteOf).
+ * Phep loc do nam o day, tang service — khong phai o giao dien.
  * Man hinh tai xe khong co o nhap ma tuyen, nhung hoi dong se go thang dia chi
  * /driver/my-route/... voi id tuyen cua nguoi khac de thu, va luc do chi tang service moi
  * chan duoc (CBR-15).
  *
  * Cach chan: KHONG BAO GIO nhan routeId tu ben ngoai roi di tim tuyen do. Luon di theo chieu
- * nguoc lai — tu tai khoan dang dang nhap tim ra tai xe, tu tai xe tim ra tuyen cua ngay hom
- * nay. Nho vay khong co duong nao de tro toi tuyen cua nguoi khac, ke ca khi doan dung id.
+ * nguoc lai — tu tai khoan dang dang nhap tim ra tai xe, tu tai xe tim ra tuyen cua chinh tai
+ * xe do. Nho vay khong co duong nao de tro toi tuyen cua nguoi khac, ke ca khi doan dung id.
  */
 @Service
 @RequiredArgsConstructor
@@ -85,15 +86,47 @@ public class DeliveryService {
     }
 
     /**
-     * CN-05-01 — tuyen hom nay cua tai xe dang dang nhap.
+     * CN-05-01 — tuyen tai xe dang dang nhap phai lam BAY GIO.
+     *
+     * Thu tu uu tien, tu tren xuong:
+     *   1. Tuyen hom nay dang ngoai duong (IN_PROGRESS, INCIDENT): xe dang chay thi khong cat ngang.
+     *   2. Tuyen NGAY TRUOC con IN_PROGRESS — tai xe chua bam xong diem cuoi thi da qua ngay.
+     *      Khong hien no ra day thi khong con ai dong duoc tuyen do: don treo "Dang giao", hang
+     *      khong hoan kho, va xe ket "Dang chay" mai vi releaseIfIdle thay tuyen do con ngoai
+     *      duong. Tai xe lam not bang chinh cac nut da co (da giao, that bai, hoan), diem cuoi
+     *      xong thi tuyen tu hoan thanh va xe duoc nha (finishRouteIfDone).
+     *      Phai xong no moi toi tuyen hom nay: hang hom qua chua co ket qua thi chua chat hang moi.
+     *   3. Nhu truoc day: tuyen hom nay chua xong, het thi tuyen xong gan nhat.
+     *
+     * Muc 2 chi lay IN_PROGRESS, khong lay INCIDENT: tuyen co su co dang cho dieu phoi vien chon
+     * phuong an (qua ngay thi chi con hoan), tai xe khong bam duoc gi tren do, hien ra chi che
+     * mat tuyen hom nay.
+     *
+     * Van di dung chieu BR05-01: tu tai khoan ra tai xe, tu tai xe ra tuyen, khong nhan routeId.
      *
      * Ngay lay tu dong ho cua UNG DUNG chu khong phai cua MySQL: may chu CSDL cua may nay chay
      * trong WSL nen dong ho la UTC, lech 7 tieng, dung CURDATE() thi tu 0h den 7h sang se ra
      * ngay hom truoc va tai xe mo dien thoai ra khong thay tuyen dau.
      */
     @Transactional(readOnly = true)
-    public Optional<Route> todayRouteOf(Long userId) {
-        return driverOf(userId).flatMap(driver -> routeOfDriverOn(driver.getId(), LocalDate.now()));
+    public Optional<Route> currentRouteOf(Long userId) {
+        return driverOf(userId).flatMap(driver -> currentRouteOfDriver(driver.getId(), LocalDate.now()));
+    }
+
+    private Optional<Route> currentRouteOfDriver(Long driverId, LocalDate today) {
+        List<Route> todayRoutes = routeRepository.findByDriverIdAndDeliveryDate(driverId, today).stream()
+                .filter(route -> VISIBLE_TO_DRIVER.contains(route.getStatus()))
+                .toList();
+
+        Optional<Route> onTheRoadToday = todayRoutes.stream()
+                .filter(route -> route.getStatus() == RouteStatus.IN_PROGRESS
+                        || route.getStatus() == RouteStatus.INCIDENT)
+                .findFirst();
+
+        return onTheRoadToday
+                .or(() -> routeRepository.findFirstByDriverIdAndStatusAndDeliveryDateBeforeOrderByDeliveryDateAsc(
+                        driverId, RouteStatus.IN_PROGRESS, today))
+                .or(() -> pickTodayRoute(todayRoutes));
     }
 
     /**
@@ -102,15 +135,11 @@ public class DeliveryService {
      * xe co the mo ra thay tong ket chuyen sang ma khong thay chuyen chieu de bam nhan hang.
      * Het chuyen thi hien chuyen xong gan nhat de tai xe xem tong ket.
      */
-    private Optional<Route> routeOfDriverOn(Long driverId, LocalDate date) {
-        List<Route> visible = routeRepository.findByDriverIdAndDeliveryDate(driverId, date).stream()
-                .filter(route -> VISIBLE_TO_DRIVER.contains(route.getStatus()))
-                .toList();
-
-        return visible.stream()
+    private Optional<Route> pickTodayRoute(List<Route> todayRoutes) {
+        return todayRoutes.stream()
                 .filter(route -> route.getStatus() != RouteStatus.COMPLETED)
                 .findFirst()
-                .or(() -> visible.stream().max(Comparator.comparing(Route::getCompletedAt,
+                .or(() -> todayRoutes.stream().max(Comparator.comparing(Route::getCompletedAt,
                         Comparator.nullsFirst(Comparator.naturalOrder()))));
     }
 
@@ -125,7 +154,7 @@ public class DeliveryService {
      */
     @Transactional
     public Route confirmPickup(Long userId) {
-        Route route = todayRouteOf(userId).orElseThrow(() ->
+        Route route = currentRouteOf(userId).orElseThrow(() ->
                 new IllegalStateException("Hôm nay bạn chưa được giao tuyến nào."));
 
         if (route.getStatus() == RouteStatus.IN_PROGRESS) {
@@ -520,7 +549,7 @@ public class DeliveryService {
      * ngoai, nen khong co cach nao xem duoc lich su cua nguoi khac.
      *
      * "Ngay truoc" tinh theo dong ho ung dung, khong dung CURDATE() — cung ly do nhu
-     * todayRouteOf(): MySQL o may nay chay trong WSL nen dong ho lech 7 tieng.
+     * currentRouteOf(): MySQL o may nay chay trong WSL nen dong ho lech 7 tieng.
      */
     @Transactional(readOnly = true)
     public List<RouteHistoryEntry> historyOf(Long userId) {
@@ -587,7 +616,7 @@ public class DeliveryService {
      * tai xe bam nham mot cai la thu tu giao loan, ma tuyen lai duoc toi uu theo dung thu tu do.
      */
     private RouteStop requireCurrentStop(Long userId, Long stopId) {
-        Route route = todayRouteOf(userId).orElseThrow(() ->
+        Route route = currentRouteOf(userId).orElseThrow(() ->
                 new IllegalStateException("Hôm nay bạn chưa được giao tuyến nào."));
 
         if (route.getStatus() != RouteStatus.IN_PROGRESS) {

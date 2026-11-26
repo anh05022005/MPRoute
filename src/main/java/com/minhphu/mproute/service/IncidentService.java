@@ -83,7 +83,7 @@ public class IncidentService {
      * CN-06-02 — tai xe gui bieu mau bao su co.
      *
      * Di theo dung chieu cua BR05-01 nhu moi duong khac cua man hinh tai xe: khong nhan routeId
-     * tu ben ngoai, ma tu tai khoan dang dang nhap tim ra tuyen hom nay.
+     * tu ben ngoai, ma tu tai khoan dang dang nhap tim ra tuyen dang lam (DeliveryService.currentRouteOf).
      *
      * @param latitude, longitude toa do trinh duyet lay duoc, null neu tai xe tu choi quyen
      */
@@ -96,7 +96,7 @@ public class IncidentService {
                                Double latitude,
                                Double longitude) {
 
-        Route route = deliveryService.todayRouteOf(userId).orElseThrow(() ->
+        Route route = deliveryService.currentRouteOf(userId).orElseThrow(() ->
                 new IllegalStateException("Hôm nay bạn chưa được giao tuyến nào."));
 
         /*
@@ -277,6 +277,15 @@ public class IncidentService {
         if (solutionType == SolutionType.B_INSERT_OTHER_ROUTE
                 && !IncidentSolutionService.INSERT_INTO_OTHER_ROUTE_ENABLED) {
             throw new IllegalArgumentException("Phương án chèn vào tuyến khác đang tạm tắt.");
+        }
+        /*
+         * Su co cua ngay giao da qua chi con phuong an C (xem IncidentSolutionService.generateOptions).
+         * Man hinh khong hien A, nhung gui thang solutionType=A_RESCUE_VEHICLE len thi van phai
+         * bi chan o day (CBR-15) — lot qua la xe cuu ho ket "Dang chay" mai.
+         */
+        if (solutionType != SolutionType.C_POSTPONE && incidentSolutionService.isPastDeliveryDay(incident)) {
+            throw new IllegalStateException(
+                    "Sự cố này thuộc ngày giao đã qua nên chỉ còn phương án hoãn các điểm chưa giao.");
         }
 
         Route brokenRoute = incident.getRoute();
@@ -514,7 +523,14 @@ public class IncidentService {
         return 0;
     }
 
-    /** Tuyen bi su co ket thuc: chuyen COMPLETED va tra xe hong ve dung trang thai cua no. */
+    /**
+     * Tuyen bi su co ket thuc: chuyen COMPLETED roi nha xe nhu moi duong ket thuc tuyen khac.
+     *
+     * Xu ly trong ngay thi xe hong dang MAINTENANCE nen releaseIfIdle thoat ngay, khong doi gi.
+     * Phai goi vi su co co the de qua dem: xe sua xong, chay tuyen hom sau thanh IN_USE, giao
+     * xong van bi giu IN_USE vi tuyen su co cu con INCIDENT. Dong tuyen cu ma khong nha thi
+     * khong con duong nao tra xe ve San sang nua.
+     */
     private void closeBrokenRoute(Route route, Long userId, String note) {
         RouteStatus oldStatus = route.getStatus();
         route.setStatus(RouteStatus.COMPLETED);
@@ -522,6 +538,8 @@ public class IncidentService {
         routeRepository.save(route);
         statusHistoryService.recordChange(EntityType.ROUTE, route.getId(),
                 oldStatus.name(), RouteStatus.COMPLETED.name(), userId, note);
+
+        vehicleService.releaseIfIdle(route);
     }
 
     // ==================== CN-06-05 bao dieu phoi ====================

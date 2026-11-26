@@ -127,6 +127,20 @@ public class IncidentSolutionService {
             return options;
         }
 
+        /*
+         * Su co de qua dem chua xu ly thi chi con phuong an C.
+         *
+         * A va B deu tinh theo NGAY GIAO CUA TUYEN: xe va tai xe cuu ho chi can ranh ngay cu, nen
+         * co the rut dung chiec xe dang co tuyen hom nay; tuyen sau cuu ho van mang ngay cu, nen
+         * tai xe cuu ho mo dien thoai (chi thay tuyen hom nay) khong thay no, khong ai bam xong
+         * duoc va xe cuu ho ket "Dang chay". Ngay giao da qua thi hoan la cach duy nhat con dung.
+         * Tra ve som, truoc buoc dung ma tran: phuong an C khong can khoang cach nao.
+         */
+        if (isPastDeliveryDay(incident)) {
+            options.add(buildPostponeOption(remainingStops));
+            return options;
+        }
+
         // Phuong an B dang tat thi khong can nap diem cua cac tuyen khac vao ma tran
         List<Route> candidateRoutes = INSERT_INTO_OTHER_ROUTE_ENABLED
                 ? candidateRoutesFor(brokenRoute) : List.of();
@@ -145,6 +159,16 @@ public class IncidentSolutionService {
         // BR06-08, BR06-11 — phuong an C luon hien va luon xep cuoi, ke ca khi km phat sinh la 0
         options.add(buildPostponeOption(remainingStops));
         return options;
+    }
+
+    /**
+     * Ngay giao cua tuyen bi su co da qua chua — mot dinh nghia dung chung cho sinh phuong an,
+     * ap dung phuong an va man hinh su co, de ba cho khong bao gio lech nhau.
+     *
+     * Ngay lay tu dong ho ung dung chu khong phai MySQL, cung ly do nhu DeliveryService.currentRouteOf.
+     */
+    public boolean isPastDeliveryDay(Incident incident) {
+        return incident.getRoute().getDeliveryDate().isBefore(LocalDate.now());
     }
 
     // ==================== CN-06-07 phuong an A ====================

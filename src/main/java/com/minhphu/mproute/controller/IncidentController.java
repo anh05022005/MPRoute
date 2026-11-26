@@ -84,6 +84,8 @@ public class IncidentController {
          */
         if (incident.getStatus() == IncidentStatus.PENDING) {
             model.addAttribute("options", incidentSolutionService.generateOptions(incident));
+            // Qua ngay giao thi chi con phuong an C, man hinh phai noi ro vi sao khong co A
+            model.addAttribute("pastDeliveryDay", incidentSolutionService.isPastDeliveryDay(incident));
 
             // Phuong an A can mot nguoi lai xe cuu ho: tai xe ranh trong ngay, ke ca tai xe cu
             Route route = incident.getRoute();

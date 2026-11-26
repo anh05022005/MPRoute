@@ -177,7 +177,7 @@ public class DeliveryController {
     private void fillModel(CurrentUser currentUser, Model model) {
         model.addAttribute("needsDriverJs", true);
 
-        Optional<Route> route = deliveryService.todayRouteOf(currentUser.getId());
+        Optional<Route> route = deliveryService.currentRouteOf(currentUser.getId());
         model.addAttribute("route", route.orElse(null));
 
         // Tai khoan co vai tro DRIVER nhung chua duoc gan vao ho so tai xe nao — bao ro chu

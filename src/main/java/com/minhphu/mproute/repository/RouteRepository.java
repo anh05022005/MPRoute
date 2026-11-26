@@ -49,6 +49,13 @@ public interface RouteRepository extends JpaRepository<Route, Long> {
     // Loc o tang du lieu chu khong chi an tren giao dien
     List<Route> findByDriverIdAndDeliveryDate(Long driverId, LocalDate deliveryDate);
 
+    /**
+     * Tuyen cua ngay truoc ma tai xe van chua bam xong diem cuoi (DeliveryService.currentRouteOf).
+     * Lay tuyen CU NHAT truoc de tai xe don dan theo dung thu tu ngay.
+     */
+    Optional<Route> findFirstByDriverIdAndStatusAndDeliveryDateBeforeOrderByDeliveryDateAsc(
+            Long driverId, RouteStatus status, LocalDate deliveryDate);
+
     // Kiem tai xe da duoc gan tuyen nao trong ngay chua (CBR-06)
     boolean existsByDriverIdAndDeliveryDate(Long driverId, LocalDate deliveryDate);
 

@@ -146,6 +146,13 @@
             <th:block th:if="${options != null}">
                 <h2 class="block-title">Phương án xử lý</h2>
 
+                <!-- Su co de qua dem: may chu chi sinh phuong an C, noi ro de khong ai tuong la loi -->
+                <div th:if="${pastDeliveryDay}" class="panel panel-info mb-3"
+                     th:text="'Sự cố thuộc tuyến ngày ' + ${#temporals.format(incident.route.deliveryDate, 'dd/MM/yyyy')}
+                              + '. Đã qua ngày giao nên chỉ còn phương án hoãn các điểm chưa giao.'">
+                    Sự cố thuộc tuyến ngày 26/11/2026. Đã qua ngày giao nên chỉ còn phương án hoãn các điểm chưa giao.
+                </div>
+
                 <div th:if="${options.isEmpty()}" class="panel panel-warning">
                     Không sinh được phương án nào. Kiểm tra lại: tuyến còn điểm chưa giao không,
                     và có xe nào đang rảnh không.

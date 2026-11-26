@@ -79,6 +79,17 @@
                 Xe 29H-123.45 đang bảo trì nên chưa nhận hàng được. Vui lòng liên hệ điều phối viên.
             </div>
 
+            <!--
+                Tuyen ngay truoc chua bam xong diem cuoi: may chu dua no len truoc tuyen hom nay
+                (DeliveryService.currentRouteOf). Noi ro de tai xe khong tuong nham ngay.
+            -->
+            <div th:if="${route.status.name() == 'IN_PROGRESS' and route.deliveryDate.isBefore(today)}"
+                 class="driver-notice driver-notice-warning"
+                 th:text="'Tuyến ngày ' + ${#temporals.format(route.deliveryDate, 'dd/MM/yyyy')}
+                          + ' chưa kết thúc. Cập nhật nốt các điểm còn lại (đã giao, thất bại hoặc hoãn) thì mới xem được tuyến hôm nay.'">
+                Tuyến ngày 26/11/2026 chưa kết thúc. Cập nhật nốt các điểm còn lại (đã giao, thất bại hoặc hoãn) thì mới xem được tuyến hôm nay.
+            </div>
+
             <!-- Sau su co "Khong the tiep tuc" tuyen dung o INCIDENT va moi nut bi an: phai noi ro vi sao -->
             <div th:if="${route.status.name() == 'INCIDENT'}" class="driver-notice driver-notice-danger">
                 Tuyến đang dừng vì sự cố. Bạn chờ điều phối viên gọi hướng dẫn, đừng tự đi tiếp.
